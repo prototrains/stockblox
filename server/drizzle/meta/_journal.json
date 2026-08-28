@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1785264987684,
+      "tag": "0000_initial_postgres",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1785299076330,
+      "tag": "0001_hourly_peak_ccu",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1785302301196,
+      "tag": "0002_game_raw_facts",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1785303060223,
+      "tag": "0003_game_visual_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1785310435155,
+      "tag": "0004_games_table_sort_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1785456671217,
+      "tag": "0005_history_and_purge_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1785479242508,
+      "tag": "0006_rewrite_cleanup",
+      "breakpoints": true
+    }
+  ]
+}

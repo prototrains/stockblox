@@ -1,0 +1,21 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "rootDir": "..",
+    "target": "ESNext",
+    "useDefineForClassFields": true,
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client", "bun", "@webgpu/types"],
+    "paths": {
+      "@server/*": ["../server/src/*"],
+      "@shared/*": ["../shared/src/*"],
+      "@web/*": ["./src/*"],
+      "elysia": ["../server/node_modules/elysia"],
+      "elysia/*": ["../server/node_modules/elysia/*"]
+    }
+  },
+  "include": ["src", "../server/src", "../shared/src"]
+}

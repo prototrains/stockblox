@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+build/
+coverage/
+
+# TypeScript
+*.tsbuildinfo
+
+# SQLite database (server/db/)
+*.db
+*.db-shm
+*.db-wal
+
+# Backups
+backups/
+
+# Logs
+logs/
+*.log
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Caches
+.cache/
+.turbo/
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+.tanstack/
+
+# Stale rename leftover
+acquiblox-client/
+acquiblox-server/

@@ -1,0 +1,4 @@
+CREATE INDEX "game_scores_monthly_usd_idx" ON "game_scores" USING btree ("estimated_monthly_usd");--> statement-breakpoint
+CREATE INDEX "game_scores_price_high_idx" ON "game_scores" USING btree ("price_range_high");--> statement-breakpoint
+CREATE INDEX "games_peak_ccu_idx" ON "games" USING btree ("peak_ccu") WHERE ("info_fetched_at" is not null and "votes_fetched_at" is not null and "icon_fetched_at" is not null and "banner_fetched_at" is not null);--> statement-breakpoint
+CREATE INDEX "games_like_ratio_idx" ON "games" USING btree ((case when "up_votes" + "down_votes" = 0 then 0 else cast("up_votes" as double precision) / ("up_votes" + "down_votes") end)) WHERE ("info_fetched_at" is not null and "votes_fetched_at" is not null and "icon_fetched_at" is not null and "banner_fetched_at" is not null);

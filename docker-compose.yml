@@ -1,0 +1,24 @@
+services:
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SERVICE_ROLE: api
+    ports:
+      - "127.0.0.1:3000:3000"
+    stop_grace_period: 30s
+
+  pipeline:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SERVICE_ROLE: pipeline
+    command: ["bun", "src/pipeline/main.ts"]
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+    stop_grace_period: 60s

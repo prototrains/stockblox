@@ -1,0 +1,193 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme static {
+  --font-sans: "Inter Variable", sans-serif;
+
+  --color-background: oklch(0.185 0 0);
+  --color-surface: oklch(0.215 0 0);
+  --color-sidebar: oklch(0.16 0 0);
+  --color-foreground: oklch(0.985 0 0);
+  --color-muted: oklch(0.708 0 0);
+  --color-border: oklch(1 0 0 / 10%);
+  --color-ring: oklch(0.556 0 0);
+
+  --color-primary: oklch(0.475 0.196 265.638);
+  --color-primary-foreground: oklch(0.97 0.014 254.604);
+  --color-link: oklch(0.73 0.13 285);
+  --color-roblox: #335fff;
+
+  --color-success: oklch(0.765 0.177 163.223);
+  --color-success-bright: oklch(0.845 0.143 164.978);
+  --color-warning: oklch(0.828 0.189 84.429);
+  --color-warning-bright: oklch(0.879 0.169 91.605);
+  --color-info: oklch(0.746 0.16 232.661);
+  --color-info-bright: oklch(0.828 0.111 230.318);
+  --color-danger: oklch(0.712 0.194 13.428);
+  --color-danger-bright: oklch(0.81 0.117 11.638);
+  --color-prospect: oklch(0.702 0.183 293.541);
+  --color-prospect-bright: oklch(0.811 0.111 293.571);
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 0.875rem;
+  --text-2sm: 0.8rem;
+  --text-2sm--line-height: 1.125rem;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@utility popup-transition {
+  transition-property: opacity, scale, translate;
+  transition-duration: 100ms;
+  &[data-instant] {
+    transition: none;
+  }
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    scale: 0.95;
+  }
+  &[data-side="bottom"][data-starting-style] {
+    translate: 0 -0.5rem;
+  }
+  &[data-side="top"][data-starting-style] {
+    translate: 0 0.5rem;
+  }
+  &[data-side="left"][data-starting-style],
+  &[data-side="inline-start"][data-starting-style] {
+    translate: 0.5rem 0;
+  }
+  &[data-side="right"][data-starting-style],
+  &[data-side="inline-end"][data-starting-style] {
+    translate: -0.5rem 0;
+  }
+}
+
+@utility overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  z-index: 50;
+  background-color: oklch(0 0 0 / 10%);
+  transition: opacity 150ms;
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
+  @supports (backdrop-filter: blur(0)) {
+    backdrop-filter: blur(4px);
+  }
+}
+
+@utility rise-in {
+  animation: rise-in 200ms ease-out;
+}
+
+@utility route-progress-bar {
+  animation: route-progress 1.3s ease-in-out infinite;
+}
+
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      oklch(1 0 0 / 8%),
+      transparent
+    );
+    animation: skeleton-shimmer 1.8s linear infinite;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+}
+
+@keyframes route-progress {
+  0% {
+    transform: translateX(-120%) scaleX(0.4);
+  }
+  50% {
+    transform: translateX(60%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(320%) scaleX(0.4);
+  }
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+    outline-color: --alpha(var(--color-ring) / 50%);
+  }
+
+  button:not(:disabled, [data-disabled]),
+  [role="button"]:not(:disabled, [data-disabled]),
+  a[href],
+  [role="menuitem"]:not([data-disabled]),
+  [role="menuitemcheckbox"]:not([data-disabled]),
+  [role="menuitemradio"]:not([data-disabled]),
+  [role="option"]:not([data-disabled]),
+  [role="tab"]:not([data-disabled]),
+  [role="switch"]:not(:disabled, [data-disabled]),
+  [role="checkbox"]:not(:disabled, [data-disabled]),
+  [role="radio"]:not(:disabled, [data-disabled]) {
+    cursor: pointer;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    color-scheme: dark;
+    text-box: trim-both cap alphabetic;
+  }
+
+  body {
+    position: relative;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+
+  #root {
+    isolation: isolate;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: oklch(1 0 0 / 9%);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: oklch(1 0 0 / 16%);
+    background-clip: padding-box;
+  }
+}

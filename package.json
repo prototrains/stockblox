@@ -1,0 +1,30 @@
+{
+  "name": "acquiblox",
+  "private": true,
+  "workspaces": [
+    "server",
+    "web",
+    "shared"
+  ],
+  "type": "module",
+  "scripts": {
+    "dev:web": "bun run --cwd web dev",
+    "dev:server": "bun run --cwd server dev",
+    "dev:pipeline": "bun run --cwd server dev:pipeline",
+    "build": "bun run --cwd web build",
+    "typecheck": "tsc --build",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "knip": "knip",
+    "check": "tsc --build && oxlint && oxfmt --check && knip"
+  },
+  "devDependencies": {
+    "knip": "^6.30.0",
+    "oxfmt": "^0.61.0",
+    "oxlint": "^1.76.0",
+    "oxlint-tsgolint": "^7.0.2001",
+    "typescript": "^7.0.2"
+  }
+}

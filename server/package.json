@@ -1,0 +1,33 @@
+{
+  "name": "server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "module": "src/api/app.ts",
+  "types": "./src/api/app.ts",
+  "exports": {
+    ".": "./src/api/app.ts"
+  },
+  "scripts": {
+    "dev": "bun --env-file=../.env --watch src/main.ts",
+    "dev:pipeline": "SERVICE_ROLE=pipeline bun --env-file=../.env --watch src/pipeline/main.ts",
+    "start": "bun --env-file=../.env src/main.ts",
+    "start:pipeline": "SERVICE_ROLE=pipeline bun --env-file=../.env src/pipeline/main.ts",
+    "typecheck": "tsc --build",
+    "db:generate": "bun --env-file=../.env --bun drizzle-kit generate",
+    "db:studio": "bun --env-file=../.env --bun drizzle-kit studio"
+  },
+  "dependencies": {
+    "@clerk/backend": "3.14.0",
+    "@elysiajs/cors": "^1.4.2",
+    "@sinclair/typebox": "^0.34.52",
+    "drizzle-orm": "^0.45.2",
+    "elysia": "^1.4.29",
+    "postgres": "^3.4.9"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.14",
+    "drizzle-kit": "^0.31.10",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,192 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "react"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error",
+    "style": "error",
+    "pedantic": "error",
+    "restriction": "off",
+    "nursery": "error"
+  },
+  "rules": {
+    "typescript/no-unsafe-type-assertion": "off",
+    "typescript/no-unsafe-enum-comparison": "off",
+    "typescript/no-extraneous-class": "off",
+    "unicorn/prefer-add-event-listener": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "eslint/no-underscore-dangle": "off",
+    "import/no-unassigned-import": "off",
+    "eslint/no-await-in-loop": "off",
+    "eslint/no-undef": "off",
+    "eslint/no-useless-assignment": "off",
+    "typescript/no-unnecessary-condition": "off",
+
+    "typescript/prefer-readonly-parameter-types": "off",
+    "typescript/strict-boolean-expressions": "off",
+    "typescript/strict-void-return": "off",
+    "typescript/no-confusing-void-expression": "off",
+    "typescript/prefer-nullish-coalescing": "off",
+    "typescript/switch-exhaustiveness-check": "off",
+    "typescript/no-deprecated": "off",
+    "typescript/require-await": "off",
+    "typescript/no-unsafe-assignment": "off",
+    "typescript/no-unsafe-member-access": "off",
+    "typescript/no-unsafe-argument": "off",
+    "typescript/no-unsafe-call": "off",
+    "typescript/no-unsafe-return": "off",
+    "eslint/require-await": "off",
+    "eslint/require-unicode-regexp": "off",
+    "eslint/no-negated-condition": "off",
+    "eslint/max-lines-per-function": "off",
+    "eslint/max-lines": "off",
+    "eslint/max-classes-per-file": "off",
+    "eslint/max-depth": "off",
+    "import/max-dependencies": "off",
+    "unicorn/no-negated-condition": "off",
+    "unicorn/no-static-only-class": "off",
+    "unicorn/prefer-top-level-await": "off",
+    "unicorn/prefer-query-selector": "off",
+    "unicorn/prefer-code-point": "off",
+    "unicorn/prefer-math-trunc": "off",
+    "unicorn/no-immediate-mutation": "off",
+    "unicorn/no-useless-undefined": "off",
+    "typescript/only-throw-error": "off",
+    "typescript/prefer-promise-reject-errors": "off",
+    "oxc/branches-sharing-code": "off",
+    "unicorn/prefer-dom-node-remove": "off",
+    "eslint/no-useless-return": "off",
+
+    "eslint/no-magic-numbers": "off",
+    "eslint/sort-imports": "off",
+    "eslint/func-style": "off",
+    "eslint/sort-keys": "off",
+    "eslint/no-ternary": "off",
+    "eslint/max-statements": "off",
+    "eslint/max-params": "off",
+    "eslint/no-continue": "off",
+    "eslint/prefer-destructuring": "off",
+    "eslint/no-implicit-coercion": "off",
+    "eslint/init-declarations": "off",
+    "eslint/prefer-named-capture-group": "off",
+    "eslint/no-duplicate-imports": "off",
+    "unicorn/no-null": "off",
+    "unicorn/numeric-separators-style": "off",
+    "unicorn/filename-case": "off",
+    "unicorn/no-await-expression-member": "off",
+    "unicorn/prefer-global-this": "off",
+    "unicorn/prefer-ternary": "off",
+    "unicorn/switch-case-braces": "off",
+    "import/no-named-export": "off",
+    "import/group-exports": "off",
+    "import/exports-last": "off",
+    "import/prefer-default-export": "off",
+    "import/no-namespace": "off",
+    "import/no-nodejs-modules": "off",
+    "typescript/method-signature-style": "off",
+    "promise/prefer-await-to-then": "off",
+    "promise/prefer-await-to-callbacks": "off",
+    "promise/avoid-new": "off",
+    "unicorn/number-literal-case": "off",
+    "unicorn/prefer-number-coercion": "off",
+    "unicorn/no-array-fill-with-reference-type": "off",
+    "import/consistent-type-specifier-style": "off",
+    "promise/no-return-wrap": "off",
+    "promise/param-names": "off",
+    "eslint/guard-for-in": "off",
+
+    "eslint/eqeqeq": ["error", "always", { "null": "ignore" }],
+    "unicorn/prefer-export-from": ["error", { "checkUsedVariables": false }],
+    "eslint/curly": ["error", "multi-line"],
+    "unicorn/catch-error-name": ["error", { "name": "error" }],
+    "eslint/id-length": [
+      "error",
+      {
+        "min": 2,
+        "exceptions": ["i", "x", "y", "z", "_"],
+        "exceptionPatterns": ["^[A-Z]$"],
+        "properties": "never"
+      }
+    ],
+
+    "typescript/no-import-type-side-effects": "error",
+    "typescript/non-nullable-type-assertion-style": "error",
+    "typescript/use-unknown-in-catch-callback-variable": "error",
+    "unicorn/prefer-number-properties": "error",
+    "unicorn/prefer-node-protocol": "error",
+    "eslint/unicode-bom": "error",
+
+    "typescript/no-explicit-any": "error",
+    "typescript/no-empty-interface": "error",
+    "typescript/prefer-ts-expect-error": "error",
+
+    "unicorn/error-message": "error",
+    "unicorn/no-useless-promise-resolve-reject": "error",
+    "unicorn/throw-new-error": "error",
+    "unicorn/prefer-array-flat-map": "error",
+
+    "promise/catch-or-return": "error",
+    "promise/no-nesting": "error",
+    "promise/no-return-in-finally": "error",
+    "promise/spec-only": "error",
+
+    "no-array-constructor": "error",
+    "no-new-wrappers": "error",
+    "no-throw-literal": "error",
+
+    "no-unused-vars": "off",
+    "typescript/no-unused-vars": [
+      "error",
+      { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }
+    ],
+    "typescript/no-floating-promises": "error",
+    "react/react-in-jsx-scope": "off",
+    "react/no-array-index-key": "off",
+    "react/no-unescaped-entities": "off",
+
+    "react/jsx-max-depth": "off",
+    "react/jsx-props-no-spreading": "off",
+    "react/no-set-state": "off",
+    "react/state-in-constructor": "off",
+    "unicorn/max-nested-calls": "off",
+    "unicorn/no-array-callback-reference": "off",
+    "typescript/no-base-to-string": "off",
+    "eslint/no-control-regex": "off",
+    "eslint/capitalized-comments": "off",
+    "eslint/no-nested-ternary": "off",
+    "unicorn/no-nested-ternary": "off",
+    "react/react-compiler": "error",
+    "react/jsx-no-constructed-context-values": "off",
+    "eslint/new-cap": [
+      "error",
+      { "properties": false, "capIsNewExceptions": ["Decode", "Encode"] }
+    ],
+    "eslint/prefer-arrow-callback": ["error", { "allowNamedFunctions": true }],
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": false }],
+    "typescript/dot-notation": [
+      "error",
+      { "allowIndexSignaturePropertyAccess": true }
+    ]
+  },
+  "settings": {
+    "react": {
+      "version": "19"
+    }
+  },
+  "ignorePatterns": [
+    "**/dist/",
+    "**/node_modules/",
+    "**/local/",
+    "**/routeTree.gen.ts"
+  ],
+  "overrides": [
+    {
+      "files": ["server/**/*.ts", "shared/**/*.ts"],
+      "plugins": ["typescript", "unicorn", "oxc", "import", "promise"]
+    }
+  ],
+  "options": {
+    "typeAware": true
+  }
+}
