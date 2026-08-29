@@ -1,6 +1,7 @@
 import type { AnalysisContent } from "@web/features/game-detail/queries"
+import { formatUsd } from "@web/lib/format"
 
-const MAX_SPOKEN_CHARS = 560
+const MAX_SPOKEN_CHARS = 900
 
 function firstOf(items: readonly string[]): string | null {
   const entry = items.find((item) => item.trim().length > 0)
@@ -10,29 +11,58 @@ function firstOf(items: readonly string[]): string | null {
 function trimSentence(text: string): string {
   const clean = text.replaceAll(/\s+/g, " ").trim()
   const stop = clean.indexOf(". ")
-  return stop > 0 ? clean.slice(0, stop + 1) : clean
+  const sentence = stop > 0 ? clean.slice(0, stop) : clean
+  return sentence.replace(/[.!?]+$/, "")
+}
+
+function lowerFirst(text: string): string {
+  return text.length === 0 ? text : text[0]?.toLowerCase() + text.slice(1)
 }
 
 export function spokenDeepDive(
   gameName: string,
   content: AnalysisContent
 ): string {
-  const parts: string[] = [
-    `Analysis for ${gameName} is ready.`,
-    `${content.investmentRating}, scoring ${content.acquisitionAttractivenessScore} out of ten.`,
-    trimSentence(content.executiveSummary),
-  ]
+  const sentences: string[] = []
+
+  sentences.push(
+    `I have finished looking at ${gameName}. My read is ${content.investmentRating.trim()}, and I would put it at ${content.acquisitionAttractivenessScore} out of ten on the acquisition scale.`
+  )
+
   const strength = firstOf(content.strengths)
   if (strength !== null) {
-    parts.push(`Biggest strength: ${trimSentence(strength)}`)
+    sentences.push(
+      `It has that going for it because ${lowerFirst(trimSentence(strength))}.`
+    )
   }
-  const risk = firstOf(content.risks)
-  if (risk !== null) {
-    parts.push(`Biggest risk: ${trimSentence(risk)}`)
-  }
-  parts.push("The full write up is on the game page.")
 
-  const spoken = parts.join(" ").replaceAll(/\s+/g, " ").trim()
+  const weakness = firstOf(content.weaknesses) ?? firstOf(content.risks)
+  if (weakness !== null) {
+    sentences.push(
+      `The thing holding it back is that ${lowerFirst(trimSentence(weakness))}.`
+    )
+  }
+
+  const step = content.acquisitionValuation.postAcquisitionSteps.find(
+    (entry) => entry.action.trim().length > 0
+  )
+  if (step !== undefined) {
+    sentences.push(
+      `First thing I would do after buying is ${lowerFirst(trimSentence(step.action))}.`
+    )
+  }
+
+  const low = content.acquisitionValuation.priceRangeLowUsd
+  const high = content.acquisitionValuation.priceRangeHighUsd
+  if (high > 0) {
+    sentences.push(
+      `A fair price looks like ${formatUsd(low)} to ${formatUsd(high)}.`
+    )
+  }
+
+  sentences.push("Want me to save it to your watchlist?")
+
+  const spoken = sentences.join(" ").replaceAll(/\s+/g, " ").trim()
   if (spoken.length <= MAX_SPOKEN_CHARS) return spoken
   const cut = spoken.slice(0, MAX_SPOKEN_CHARS)
   const lastStop = cut.lastIndexOf(". ")

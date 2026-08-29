@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 
 import type { BestBuyTier } from "@shared/scores"
@@ -16,6 +17,7 @@ import {
   sendVoiceTurn,
   voiceCapabilitiesQuery,
 } from "@web/features/voice/queries"
+import { useToggleWatch } from "@web/features/library/queries"
 import { useRecorder } from "@web/features/voice/use-recorder"
 import { queryKeys } from "@web/lib/query-keys"
 import { Icons } from "@web/lib/icons"
@@ -42,11 +44,20 @@ async function unlockAudio(element: HTMLAudioElement): Promise<void> {
 
 interface Turn extends VoiceMessage {
   id: number
+  game?: { universeId: number; name: string }
 }
+
+const AGREEMENT_PATTERN =
+  /\b(yes|yeah|yep|yup|sure|please|ok|okay|do it|go ahead|save it|add it)\b/i
+const REFUSAL_PATTERN = /\b(no|nope|nah|don'?t|do not|skip|later)\b/i
 
 export function VoiceAssistant() {
   const capabilities = useQuery(voiceCapabilitiesQuery)
   const queryClient = useQueryClient()
+  const toggleWatch = useToggleWatch({
+    onSuccess: () => undefined,
+    onError: () => undefined,
+  })
   const [turns, setTurns] = useState<Turn[]>([])
   const [status, setStatus] = useState("")
   const [spokenNow, setSpokenNow] = useState("")
@@ -54,6 +65,10 @@ export function VoiceAssistant() {
   const [analyzing, setAnalyzing] = useState(false)
   const [queuedNotice, setQueuedNotice] = useState("")
   const queuedRef = useRef<string | null>(null)
+  const holdMicRef = useRef(false)
+  const pendingSaveRef = useRef<{ universeId: number; name: string } | null>(
+    null
+  )
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const nextIdRef = useRef(0)
   const logRef = useRef<HTMLDivElement>(null)
@@ -76,13 +91,13 @@ export function VoiceAssistant() {
       audio.onended = () => {
         URL.revokeObjectURL(url)
         setSpokenNow("")
-        void resumeListeningRef.current?.()
+        if (!holdMicRef.current) void resumeListeningRef.current?.()
       }
       await audio.play()
     } catch {
       setSpokenNow("")
       setStatus("Playback is unavailable, but the reply is written above.")
-      void resumeListeningRef.current?.()
+      if (!holdMicRef.current) void resumeListeningRef.current?.()
     }
   }
 
@@ -110,30 +125,75 @@ export function VoiceAssistant() {
         signal: AbortSignal.timeout(150_000),
       })
     },
-    onMutate: () => setStatus("Thinking..."),
+    onMutate: () => {
+      holdMicRef.current = true
+      recorder.stop()
+      setStatus("Thinking...")
+    },
     onSuccess: async (result) => {
       if (result.transcript.length === 0) {
+        holdMicRef.current = false
         setStatus("I did not catch that. Try again.")
         return
       }
+      if (await answerSaveOffer(result.transcript)) return
       setTurns((current) => [
         ...current,
         { id: nextIdRef.current++, role: "user", content: result.transcript },
         { id: nextIdRef.current++, role: "assistant", content: result.reply },
       ])
       setStatus("")
-      await speak(result.reply)
       if (result.action !== null) {
+        holdMicRef.current = true
+        setAnalyzing(true)
+        await speak(result.reply)
         await runAnalysis(result.action.universeId, result.action.gameName)
+        return
       }
+      holdMicRef.current = false
+      await speak(result.reply)
     },
-    onError: () => setStatus("Something went wrong. Try again."),
+    onError: () => {
+      holdMicRef.current = false
+      setStatus("Something went wrong. Try again.")
+    },
   })
+
+  const answerSaveOffer = async (said: string): Promise<boolean> => {
+    const pending = pendingSaveRef.current
+    if (pending === null) return false
+    const agreed = AGREEMENT_PATTERN.test(said)
+    const refused = REFUSAL_PATTERN.test(said)
+    if (!agreed && !refused) return false
+    pendingSaveRef.current = null
+    let reply: string
+    if (agreed) {
+      try {
+        await toggleWatch.mutateAsync({
+          universeId: pending.universeId,
+          watched: true,
+        })
+        reply = `Saved ${pending.name} to your watchlist.`
+      } catch {
+        reply = `I could not save ${pending.name}. You can add it from the game page.`
+      }
+    } else {
+      reply = "No problem, I have left it alone."
+    }
+    setTurns((current) => [
+      ...current,
+      { id: nextIdRef.current++, role: "user", content: said },
+      { id: nextIdRef.current++, role: "assistant", content: reply },
+    ])
+    await speak(reply)
+    return true
+  }
 
   const runAnalysis = async (universeId: number, gameName: string) => {
     recorder.stop()
-    setAnalyzing(true)
-    setStatus("Running the deep dive. This can take a couple of minutes.")
+    setStatus(
+      "Running the deep dive. Your microphone is off until it finishes."
+    )
     let summary: string
     try {
       const content = await runDeepDive(
@@ -149,8 +209,15 @@ export function VoiceAssistant() {
     setStatus("")
     setTurns((current) => [
       ...current,
-      { id: nextIdRef.current++, role: "assistant", content: summary },
+      {
+        id: nextIdRef.current++,
+        role: "assistant",
+        content: summary,
+        game: { universeId, name: gameName },
+      },
     ])
+    pendingSaveRef.current = { universeId, name: gameName }
+    holdMicRef.current = false
     await speak(summary)
     await queryClient.invalidateQueries({
       queryKey: queryKeys.games.insights(universeId),
@@ -242,6 +309,16 @@ export function VoiceAssistant() {
                 )}
               >
                 {turn.content}
+                {turn.game !== undefined && (
+                  <Link
+                    to="/games/$universeId"
+                    params={{ universeId: turn.game.universeId }}
+                    className="text-primary mt-2 flex items-center gap-1 text-xs font-medium hover:underline"
+                  >
+                    <Icons.Search className="size-3" aria-hidden />
+                    {`Open ${turn.game.name}`}
+                  </Link>
+                )}
               </div>
             ))
           )}
