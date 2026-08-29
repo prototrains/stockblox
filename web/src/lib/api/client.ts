@@ -24,3 +24,14 @@ export const client: Treaty.Create<App> = treaty<App>(API_URL, {
   headers: authorizationHeader,
   parseDate: false,
 })
+
+export async function authorizedFetch(
+  path: string,
+  init: RequestInit
+): Promise<Response> {
+  const auth = await authorizationHeader()
+  const headers = new Headers(init.headers)
+  const token = auth?.["authorization"]
+  if (token !== undefined) headers.set("authorization", token)
+  return fetch(`${API_URL}${path}`, { ...init, headers })
+}

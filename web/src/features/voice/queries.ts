@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 
 import type { BestBuyTier } from "@shared/scores"
 import type { VoiceAction, VoiceMessage } from "@shared/voice"
-import { client } from "@web/lib/api/client"
+import { authorizedFetch, client } from "@web/lib/api/client"
 import { unwrap } from "@web/lib/api/errors"
 import { queryKeys } from "@web/lib/query-keys"
 
@@ -59,12 +59,14 @@ export async function fetchSpokenReply(
   text: string,
   signal: AbortSignal
 ): Promise<Blob> {
-  const response = await client.api.voice.speak.post(
-    { text },
-    { fetch: { signal } }
-  )
-  if (response.error !== null) {
+  const response = await authorizedFetch("/api/voice/speak", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text }),
+    signal,
+  })
+  if (!response.ok) {
     throw new Error("The spoken reply could not be generated.")
   }
-  return response.data as unknown as Blob
+  return response.blob()
 }

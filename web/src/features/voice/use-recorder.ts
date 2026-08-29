@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const PREFERRED_MIME_TYPES = [
   "audio/webm;codecs=opus",
@@ -6,6 +6,12 @@ const PREFERRED_MIME_TYPES = [
   "audio/mp4",
   "audio/aac",
 ]
+
+const SILENCE_HOLD_MS = 3000
+const SPEECH_RMS_THRESHOLD = 0.015
+const ANALYSER_FFT_SIZE = 1024
+const SILENCE_POLL_MS = 150
+const MAX_UTTERANCE_MS = 30_000
 
 export type RecorderState = "idle" | "recording" | "unsupported" | "denied"
 
@@ -24,60 +30,109 @@ function recordingSupported(): boolean {
   )
 }
 
-export function useRecorder() {
+function rmsOf(samples: Float32Array): number {
+  let total = 0
+  for (const sample of samples) total += sample * sample
+  return Math.sqrt(total / samples.length)
+}
+
+interface UseRecorderOptions {
+  onUtterance: (audio: Blob) => void
+}
+
+export function useRecorder({ onUtterance }: UseRecorderOptions) {
   const [state, setState] = useState<RecorderState>(() =>
     recordingSupported() ? "idle" : "unsupported"
   )
+  const [speaking, setSpeaking] = useState(false)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const chunksRef = useRef<Blob[]>([])
-  const resolveRef = useRef<((audio: Blob | null) => void) | null>(null)
+  const cleanupRef = useRef<(() => void) | null>(null)
+  const deliverRef = useRef(onUtterance)
 
-  const start = useCallback(async () => {
+  useEffect(() => {
+    deliverRef.current = onUtterance
+  }, [onUtterance])
+
+  const stop = () => {
+    const recorder = recorderRef.current
+    recorderRef.current = null
+    setState("idle")
+    setSpeaking(false)
+    if (recorder !== null && recorder.state !== "inactive") recorder.stop()
+    cleanupRef.current?.()
+    cleanupRef.current = null
+  }
+
+  const start = async () => {
     if (!recordingSupported()) {
       setState("unsupported")
       return
     }
+    let stream: MediaStream
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      const mimeType = supportedMimeType()
-      const recorder = new MediaRecorder(
-        stream,
-        mimeType === undefined ? undefined : { mimeType }
-      )
-      chunksRef.current = []
-      recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) chunksRef.current.push(event.data)
-      }
-      recorder.onstop = () => {
-        for (const track of stream.getTracks()) track.stop()
-        const audio =
-          chunksRef.current.length === 0
-            ? null
-            : new Blob(chunksRef.current, {
-                type: recorder.mimeType || "audio/webm",
-              })
-        resolveRef.current?.(audio)
-        resolveRef.current = null
-      }
-      recorderRef.current = recorder
-      recorder.start()
-      setState("recording")
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
       setState("denied")
+      return
     }
-  }, [])
 
-  const stop = useCallback(async (): Promise<Blob | null> => {
-    const recorder = recorderRef.current
-    if (recorder === null || recorder.state === "inactive") return null
-    const finished = new Promise<Blob | null>((resolve) => {
-      resolveRef.current = resolve
-    })
-    recorder.stop()
-    recorderRef.current = null
-    setState("idle")
-    return finished
-  }, [])
+    const mimeType = supportedMimeType()
+    const recorder = new MediaRecorder(
+      stream,
+      mimeType === undefined ? undefined : { mimeType }
+    )
+    chunksRef.current = []
 
-  return { state, start, stop }
+    const context = new AudioContext()
+    const analyser = context.createAnalyser()
+    analyser.fftSize = ANALYSER_FFT_SIZE
+    context.createMediaStreamSource(stream).connect(analyser)
+    const samples = new Float32Array(analyser.fftSize)
+
+    let heardSpeech = false
+    let lastSpeechAt = Date.now()
+    const startedAt = Date.now()
+
+    const poll = window.setInterval(() => {
+      analyser.getFloatTimeDomainData(samples)
+      const loud = rmsOf(samples) >= SPEECH_RMS_THRESHOLD
+      if (loud) {
+        heardSpeech = true
+        lastSpeechAt = Date.now()
+        setSpeaking(true)
+      } else if (Date.now() - lastSpeechAt > SILENCE_HOLD_MS / 3) {
+        setSpeaking(false)
+      }
+      const quietLongEnough = Date.now() - lastSpeechAt >= SILENCE_HOLD_MS
+      const tooLong = Date.now() - startedAt >= MAX_UTTERANCE_MS
+      if ((heardSpeech && quietLongEnough) || tooLong) stop()
+    }, SILENCE_POLL_MS)
+
+    cleanupRef.current = () => {
+      window.clearInterval(poll)
+      for (const track of stream.getTracks()) track.stop()
+      void context.close()
+    }
+
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) chunksRef.current.push(event.data)
+    }
+    recorder.onstop = () => {
+      if (chunksRef.current.length === 0 || !heardSpeech) return
+      deliverRef.current(
+        new Blob(chunksRef.current, {
+          type: recorder.mimeType || "audio/webm",
+        })
+      )
+    }
+
+    recorderRef.current = recorder
+    recorder.start()
+    setState("recording")
+  }
+
+  useEffect(() => () => cleanupRef.current?.(), [])
+
+  return { state, speaking, start, stop }
 }

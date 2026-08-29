@@ -27,9 +27,9 @@ interface Turn extends VoiceMessage {
 export function VoiceAssistant() {
   const capabilities = useQuery(voiceCapabilitiesQuery)
   const queryClient = useQueryClient()
-  const recorder = useRecorder()
   const [turns, setTurns] = useState<Turn[]>([])
   const [status, setStatus] = useState("")
+  const [spokenNow, setSpokenNow] = useState("")
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const nextIdRef = useRef(0)
   const logRef = useRef<HTMLDivElement>(null)
@@ -46,9 +46,14 @@ export function VoiceAssistant() {
       const audio = audioRef.current ?? new Audio()
       audioRef.current = audio
       audio.src = url
-      audio.onended = () => URL.revokeObjectURL(url)
+      setSpokenNow(reply)
+      audio.onended = () => {
+        URL.revokeObjectURL(url)
+        setSpokenNow("")
+      }
       await audio.play()
     } catch {
+      setSpokenNow("")
       setStatus("Playback is unavailable, but the reply is written above.")
     }
   }
@@ -90,14 +95,13 @@ export function VoiceAssistant() {
     onError: () => setStatus("Something went wrong. Try again."),
   })
 
+  const recorder = useRecorder({
+    onUtterance: (audio) => turnMutation.mutate({ audio, text: null }),
+  })
+
   const handleMicPress = async () => {
     if (recorder.state === "recording") {
-      const audio = await recorder.stop()
-      if (audio === null) {
-        setStatus("No audio was captured.")
-        return
-      }
-      turnMutation.mutate({ audio, text: null })
+      recorder.stop()
       return
     }
     setStatus("")
@@ -175,7 +179,7 @@ export function VoiceAssistant() {
             onClick={() => void handleMicPress()}
             className="rounded-full"
           >
-            {listening ? "Stop and send" : "Hold a conversation"}
+            {listening ? "Stop listening" : "Start talking"}
           </Button>
           {busy && <Spinner className="size-4" />}
           <span className="text-muted min-w-0 flex-1 truncate text-xs">
@@ -184,8 +188,12 @@ export function VoiceAssistant() {
               : recorder.state === "denied"
                 ? "Microphone access was blocked."
                 : listening
-                  ? "Listening..."
-                  : status}
+                  ? recorder.speaking
+                    ? "Listening..."
+                    : "Pause for three seconds to send."
+                  : spokenNow.length > 0
+                    ? "Speaking..."
+                    : status}
           </span>
         </div>
       </Card>
