@@ -154,7 +154,12 @@ async function badgeSignalsFor(
   now: number
 ): Promise<BadgeDerivedSignals> {
   const catalog = await db
-    .select({ badgeId: badges.badgeId, enabled: badges.enabled })
+    .select({
+      badgeId: badges.badgeId,
+      enabled: badges.enabled,
+      name: badges.name,
+      description: badges.description,
+    })
     .from(badges)
     .where(eq(badges.universeId, universeId))
   if (catalog.length === 0) return deriveBadgeSignals(catalog, [], now)

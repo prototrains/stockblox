@@ -2,15 +2,24 @@ import { median } from "@server/core/statistics"
 import { DAY_MS } from "@shared/time"
 
 const FARM_BADGE_COUNT = 80
-const JOIN_BADGE_MIN_WIN_RATE = 30
-const IMPLIED_DAU_MIN_WIN_RATE = 3
+const JOIN_BADGE_MIN_WIN_RATE = 0.3
+const NAMED_JOIN_BADGE_MIN_WIN_RATE = 0.05
+const IMPLIED_DAU_MIN_WIN_RATE = 0.03
+const MAX_WIN_RATE = 1
 const MAX_DELTA_GAP_DAYS = 3
 const RECENT_WINDOW_MS = 7 * DAY_MS
-const PERCENT_SCALE = 100
+
+const JOIN_BADGE_NAME_PATTERN =
+  /welcome|you\s*(?:have\s*)?(?:played|joined)|thanks\s*for\s*playing|first\s*(?:time|join|visit)|joined\s*the\s*game|played\s*the\s*game/i
+
+const ACHIEVEMENT_NAME_PATTERN =
+  /\d|win|kill|level|stage|rebirth|coin|collect|beat|defeat|complete|survive|owner|tester|ending|master|pro\b/i
 
 interface BadgeCatalogRow {
   badgeId: number
   enabled: boolean
+  name: string
+  description: string | null
 }
 
 interface BadgeSampleRow {
@@ -47,7 +56,14 @@ const EMPTY_BADGE_SIGNALS: BadgeDerivedSignals = {
 interface BadgeSeries {
   enabled: boolean
   latestWinRate: number
+  looksLikeJoinBadge: boolean
   dailyAwards: BadgeDailyPoint[]
+}
+
+function looksLikeJoinBadge(row: BadgeCatalogRow): boolean {
+  const haystack = `${row.name} ${row.description ?? ""}`
+  if (!JOIN_BADGE_NAME_PATTERN.test(haystack)) return false
+  return !ACHIEVEMENT_NAME_PATTERN.test(row.name)
 }
 
 function dailyAwardRate(
@@ -79,8 +95,8 @@ function buildBadgeSeries(
   catalog: readonly BadgeCatalogRow[],
   samples: readonly BadgeSampleRow[]
 ): BadgeSeries[] {
-  const enabledByBadgeId = new Map<number, boolean>()
-  for (const row of catalog) enabledByBadgeId.set(row.badgeId, row.enabled)
+  const catalogByBadgeId = new Map<number, BadgeCatalogRow>()
+  for (const row of catalog) catalogByBadgeId.set(row.badgeId, row)
 
   const samplesByBadgeId = new Map<number, BadgeSampleRow[]>()
   for (const sample of samples) {
@@ -97,9 +113,12 @@ function buildBadgeSeries(
     badgeSamples.sort((left, right) => left.dayTs - right.dayTs)
     const latest = badgeSamples.at(-1)
     if (latest === undefined) continue
+    const catalogRow = catalogByBadgeId.get(badgeId)
     series.push({
-      enabled: enabledByBadgeId.get(badgeId) ?? true,
+      enabled: catalogRow?.enabled ?? true,
       latestWinRate: latest.winRatePercentage,
+      looksLikeJoinBadge:
+        catalogRow !== undefined && looksLikeJoinBadge(catalogRow),
       dailyAwards: dailyAwardsFor(badgeSamples),
     })
   }
@@ -117,16 +136,25 @@ function recentMedian(
   return median(values)
 }
 
-function joinBadgeOf(series: readonly BadgeSeries[]): BadgeSeries | null {
-  let joinBadge: BadgeSeries | null = null
+function bestByWinRate(
+  series: readonly BadgeSeries[],
+  minimumWinRate: number,
+  namedOnly: boolean
+): BadgeSeries | null {
+  let best: BadgeSeries | null = null
   for (const entry of series) {
     if (!entry.enabled) continue
-    if (entry.latestWinRate < JOIN_BADGE_MIN_WIN_RATE) continue
-    if (joinBadge === null || entry.latestWinRate > joinBadge.latestWinRate) {
-      joinBadge = entry
-    }
+    if (namedOnly && !entry.looksLikeJoinBadge) continue
+    if (entry.latestWinRate < minimumWinRate) continue
+    if (best === null || entry.latestWinRate > best.latestWinRate) best = entry
   }
-  return joinBadge
+  return best
+}
+
+function joinBadgeOf(series: readonly BadgeSeries[]): BadgeSeries | null {
+  const named = bestByWinRate(series, NAMED_JOIN_BADGE_MIN_WIN_RATE, true)
+  if (named !== null) return named
+  return bestByWinRate(series, JOIN_BADGE_MIN_WIN_RATE, false)
 }
 
 function impliedDauOf(
@@ -139,18 +167,17 @@ function impliedDauOf(
     if (entry.latestWinRate < IMPLIED_DAU_MIN_WIN_RATE) continue
     const awardsPerDay = recentMedian(entry.dailyAwards, windowStart)
     if (awardsPerDay === null || awardsPerDay <= 0) continue
-    candidates.push(awardsPerDay / (entry.latestWinRate / PERCENT_SCALE))
+    candidates.push(awardsPerDay / entry.latestWinRate)
   }
   const candidateMedian = median(candidates)
   return candidateMedian === null ? null : Math.round(candidateMedian)
 }
 
 function newPlayersSeriesOf(joinBadge: BadgeSeries): BadgeDailyPoint[] {
-  const winRateFraction =
-    Math.min(
-      PERCENT_SCALE,
-      Math.max(JOIN_BADGE_MIN_WIN_RATE, joinBadge.latestWinRate)
-    ) / PERCENT_SCALE
+  const winRateFraction = Math.min(
+    MAX_WIN_RATE,
+    Math.max(NAMED_JOIN_BADGE_MIN_WIN_RATE, joinBadge.latestWinRate)
+  )
   return joinBadge.dailyAwards.map((point) => ({
     dayTs: point.dayTs,
     value: point.value / winRateFraction,
