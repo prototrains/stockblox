@@ -6,9 +6,9 @@ import { SECOND_MS } from "@shared/time"
 
 const log = createLogger("llm")
 
-const COMPLETION_TIMEOUT_MS = 120 * SECOND_MS
-const MAX_ATTEMPTS = 2
-const RETRY_BACKOFF = { baseMs: SECOND_MS, maxMs: 8 * SECOND_MS }
+const COMPLETION_TIMEOUT_MS = 180 * SECOND_MS
+const MAX_ATTEMPTS = 5
+const RETRY_BACKOFF = { baseMs: SECOND_MS, maxMs: 12 * SECOND_MS }
 const MAX_LOGGED_BODY_CHARS = 200
 
 const EVENT_DATA_PREFIX = "data:"
@@ -25,6 +25,7 @@ interface LlmCompletionRequest {
   userPrompt: string
   maxTokens: number
   temperature: number
+  timeoutMs?: number
 }
 
 interface LlmUsage {
@@ -156,7 +157,7 @@ async function attemptCompletion(
       },
       body: completionBody(request),
       signal: AbortSignal.any([
-        AbortSignal.timeout(COMPLETION_TIMEOUT_MS),
+        AbortSignal.timeout(request.timeoutMs ?? COMPLETION_TIMEOUT_MS),
         signal,
       ]),
     })

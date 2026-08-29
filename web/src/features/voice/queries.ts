@@ -58,6 +58,7 @@ export async function sendVoiceTurn(input: {
 
 const DEEP_DIVE_POLL_MS = 4000
 const DEEP_DIVE_MAX_WAIT_MS = 300_000
+const MAX_POLL_ERRORS = 5
 
 function delay(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -83,15 +84,23 @@ export async function runDeepDive(
       .ai.generate.post({ force: false }, { fetch: { signal } })
   )
   const deadline = Date.now() + DEEP_DIVE_MAX_WAIT_MS
+  let consecutiveErrors = 0
   while (Date.now() < deadline) {
-    const payload = await unwrap(
-      client.api.games({ universeId }).ai.get({ fetch: { signal } })
-    )
-    if (payload.status === "ready") return payload.content
-    if (payload.status !== "generating") {
-      throw new Error("The analysis did not complete.")
-    }
     await delay(DEEP_DIVE_POLL_MS, signal)
+    try {
+      const payload = await unwrap(
+        client.api.games({ universeId }).ai.get({ fetch: { signal } })
+      )
+      consecutiveErrors = 0
+      if (payload.status === "ready") return payload.content
+      if (payload.status !== "generating") {
+        throw new Error("The analysis did not complete.")
+      }
+    } catch (error) {
+      if (signal.aborted) throw error
+      consecutiveErrors += 1
+      if (consecutiveErrors >= MAX_POLL_ERRORS) throw error
+    }
   }
   throw new Error("The analysis is taking longer than expected.")
 }

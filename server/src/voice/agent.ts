@@ -8,6 +8,7 @@ const BRIEFING_SIZE = 8
 const REPLY_MAX_TOKENS = 400
 const REPLY_TEMPERATURE = 0.3
 const REPLY_MAX_CHARS = 420
+const REPLY_TIMEOUT_MS = 25_000
 const HISTORY_LIMIT = 6
 
 const SYSTEM_PROMPT = `You are the StockBlox voice assistant, speaking aloud to a Roblox studio owner or investor who has a couple of minutes on their phone.
@@ -27,7 +28,11 @@ How to speak:
 - Estimates are estimates. Say "estimated" when quoting revenue or a price range.
 - playing is players in game right now, visits and favouritedCount are lifetime totals, observedDays is how long StockBlox has tracked it.
 
-If the caller asks for a deeper analysis of a specific game in the briefing, set action to analyze and name that game in your reply, telling them it will take a moment and you will report back.
+The action field is almost always null. Answer from the briefing.
+
+Set action to analyze only when the caller explicitly asks for a deep dive, a full analysis, an AI analysis, or a detailed report on one specific game. A deep dive takes minutes and locks the conversation, so never start one because a question merely sounds involved. Questions about which games to look at, why one ranks where it does, revenue, price, players, growth or risk are all answered from the briefing with action null.
+
+When you do start one, say you are on it and that it will take a moment before you report back.
 
 Reply with a JSON object: {"reply": string, "action": null | {"kind": "analyze", "universeId": number}}`
 
@@ -125,6 +130,7 @@ export async function answerVoiceTurn(
       userPrompt,
       maxTokens: REPLY_MAX_TOKENS,
       temperature: REPLY_TEMPERATURE,
+      timeoutMs: REPLY_TIMEOUT_MS,
     },
     signal
   )
