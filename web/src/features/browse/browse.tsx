@@ -158,17 +158,20 @@ export function GamesBrowse({ search, onSearchChange }: GamesBrowseProps) {
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-4 sm:p-6">
         <div className="flex shrink-0 flex-col pt-2">
           {!advanced && (
-            <h1 className="self-center text-xl font-semibold tracking-tight select-none">
+            <h1 className="self-center text-center text-lg font-semibold tracking-tight text-balance select-none sm:text-xl">
               What's happening on Roblox right now?
             </h1>
           )}
           <div
             className={cn(
-              "flex w-full items-center gap-2",
+              "flex w-full flex-wrap items-center gap-2",
               !advanced && "mt-4 max-w-2xl self-center"
             )}
           >
-            <InputGroup size="lg" className="rounded-full">
+            <InputGroup
+              size="lg"
+              className="min-w-0 flex-1 basis-56 rounded-full"
+            >
               <InputGroupAddon size="lg" className="pl-3">
                 <Icons.Search aria-hidden />
               </InputGroupAddon>
