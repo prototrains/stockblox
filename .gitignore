@@ -42,3 +42,8 @@ Thumbs.db
 # Stale rename leftover
 acquiblox-client/
 acquiblox-server/
+.neon
+
+# Vendored agent skills, restored from skills-lock.json
+.agents/
+.claude/skills/
