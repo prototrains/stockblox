@@ -16,7 +16,7 @@ import { useInfiniteRows } from "@web/lib/hooks/use-infinite-rows"
 import { Icons } from "@web/lib/icons"
 import { cn, type CssVarStyle } from "@web/lib/utils"
 
-const ROW_HEIGHT = 44
+const ROW_HEIGHT = 38
 const ROW_OVERSCAN = 10
 const GAME_COLUMN_WIDTH = 260
 const SKELETON_ROW_COUNT = 12
@@ -53,7 +53,7 @@ function GamesTableHeader({
       >
         <div
           role="columnheader"
-          className="bg-background text-muted sticky left-0 z-10 flex items-center border-r px-3 text-xs font-medium select-none"
+          className="bg-background text-muted text-2xs sticky left-0 z-10 flex items-center border-r px-3 font-semibold tracking-wider uppercase select-none"
         >
           Game
         </div>
@@ -65,7 +65,7 @@ function GamesTableHeader({
                 key={column.id}
                 role="columnheader"
                 className={cn(
-                  "text-muted flex items-center px-3 text-xs font-medium select-none",
+                  "text-muted text-2xs flex items-center px-3 font-semibold tracking-wider uppercase select-none",
                   column.align === "end" && "justify-end"
                 )}
               >
@@ -91,7 +91,7 @@ function GamesTableHeader({
                 type="button"
                 onClick={() => onSortChange(columnSort)}
                 className={cn(
-                  "hover:text-foreground focus-visible:ring-ring/50 flex w-full items-center gap-1 px-3 text-xs font-medium outline-hidden transition-colors select-none focus-visible:ring-3",
+                  "hover:text-foreground focus-visible:ring-ring/50 text-2xs flex w-full items-center gap-1 px-3 font-semibold tracking-wider uppercase outline-hidden transition-colors select-none focus-visible:ring-3",
                   active ? "text-foreground" : "text-muted",
                   column.align === "end" && "justify-end"
                 )}

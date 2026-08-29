@@ -17,7 +17,7 @@ import {
 import { useNow } from "@web/lib/hooks/use-now"
 import { cn } from "@web/lib/utils"
 
-const TABLE_COLUMNS_STORAGE_KEY = "acquiblox.games.table-columns"
+const TABLE_COLUMNS_STORAGE_KEY = "stockblox.games.table-columns"
 
 const TABLE_COLUMN_IDS = [
   "genre",
@@ -61,6 +61,29 @@ function trendCell(trend: number): ReactNode {
     >
       {trend >= 0 ? "+" : ""}
       {trend.toFixed(0)}%
+    </span>
+  )
+}
+
+const STRONG_SCORE = 7
+const MODERATE_SCORE = 4
+
+function scoreCell(value: number | null | undefined): ReactNode {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return MISSING_VALUE
+  }
+  return (
+    <span
+      className={cn(
+        "font-medium",
+        value >= STRONG_SCORE
+          ? "text-success"
+          : value >= MODERATE_SCORE
+            ? "text-foreground"
+            : "text-muted"
+      )}
+    >
+      {formatScore(value)}
     </span>
   )
 }
@@ -175,7 +198,7 @@ export const TABLE_COLUMNS: readonly TableColumnSpec[] = [
     width: 104,
     align: "end",
     sort: "acquisitionScore",
-    cell: (game) => formatScore(game.acquisitionScore),
+    cell: (game) => scoreCell(game.acquisitionScore),
   },
   {
     id: "growthScore",
@@ -183,7 +206,7 @@ export const TABLE_COLUMNS: readonly TableColumnSpec[] = [
     width: 88,
     align: "end",
     sort: "growthScore",
-    cell: (game) => formatScore(game.growthScore),
+    cell: (game) => scoreCell(game.growthScore),
   },
   {
     id: "undervaluedScore",
@@ -191,7 +214,7 @@ export const TABLE_COLUMNS: readonly TableColumnSpec[] = [
     width: 108,
     align: "end",
     sort: "undervaluedScore",
-    cell: (game) => formatScore(game.undervaluedScore),
+    cell: (game) => scoreCell(game.undervaluedScore),
   },
   {
     id: "revenue",
@@ -199,7 +222,9 @@ export const TABLE_COLUMNS: readonly TableColumnSpec[] = [
     width: 112,
     align: "end",
     sort: "revenue",
-    cell: (game) => formatUsd(game.estimatedMonthlyUsd),
+    cell: (game) => (
+      <span className="font-medium">{formatUsd(game.estimatedMonthlyUsd)}</span>
+    ),
   },
   {
     id: "priceRange",
