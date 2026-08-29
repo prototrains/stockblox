@@ -19,7 +19,7 @@ services:
       - key: YUNWU_API_BASE_URL
         value: https://integrate.api.nvidia.com/v1
       - key: YUNWU_MODEL
-        value: deepseek-ai/deepseek-v4-pro-0813
+        value: openai/gpt-oss-120b
       - key: DATABASE_URL
         sync: false
       - key: CLERK_SECRET_KEY
