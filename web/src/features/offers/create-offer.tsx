@@ -223,7 +223,7 @@ function CreateOfferForm({ universeId }: { universeId: number }) {
         <p className="text-muted text-xs select-none">
           {version.paymentKind === "robux"
             ? "Robux: agree on transfer via an in-game gamepass purchase."
-            : "USD: Acquiblox does not move money. Settle off-platform."}
+            : "USD: StockBlox does not move money. Settle off-platform."}
         </p>
         <div className="flex gap-2">
           <ButtonLink variant="outline" size="sm" render={<Link to="/deals" />}>

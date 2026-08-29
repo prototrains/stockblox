@@ -32,7 +32,7 @@ const client = postgres(config.databaseUrl, {
   onnotice: () => {},
   types: { bigint: int8AsNumber },
   connection: {
-    application_name: `acquiblox-${config.serviceRole}`,
+    application_name: `stockblox-${config.serviceRole}`,
     statement_timeout: runningOnApiRole
       ? API_STATEMENT_TIMEOUT
       : NO_STATEMENT_TIMEOUT,
@@ -48,7 +48,7 @@ export async function runMigrations(): Promise<void> {
   const migrationClient = postgres(config.databaseUrl, {
     max: 1,
     connection: {
-      application_name: "acquiblox-migrate",
+      application_name: "stockblox-migrate",
       statement_timeout: NO_STATEMENT_TIMEOUT,
     },
   })

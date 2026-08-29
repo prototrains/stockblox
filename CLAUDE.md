@@ -1,4 +1,4 @@
-# Acquiblox
+# StockBlox
 
 An acquisition-intelligence dashboard for scouting acquirable Roblox
 games. Bun monorepo, three workspaces: `server` (one backend codebase,

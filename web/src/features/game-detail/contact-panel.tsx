@@ -288,7 +288,7 @@ export function ContactPanel({ universeId, gameName }: ContactPanelProps) {
   const signature =
     user?.username ??
     user?.primaryEmailAddress?.emailAddress ??
-    "Acquiblox user"
+    "StockBlox user"
 
   return (
     <div className="flex flex-col gap-3">

@@ -85,7 +85,7 @@ function readDatabaseUrl(): string {
   const raw = envValue("DATABASE_URL")
   if (raw === null) {
     throw new Error(
-      "DATABASE_URL is required. Set it in the root .env file, e.g. postgres://user:pass@localhost:5432/acquiblox"
+      "DATABASE_URL is required. Set it in the root .env file, e.g. postgres://user:pass@localhost:5432/stockblox"
     )
   }
   let protocol: string

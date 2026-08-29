@@ -1,5 +1,5 @@
 {
-  "name": "acquiblox",
+  "name": "stockblox",
   "private": true,
   "workspaces": [
     "server",

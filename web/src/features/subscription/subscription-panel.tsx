@@ -144,7 +144,7 @@ export function SubscriptionPanel() {
                 href="https://discord.gg"
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Open Acquiblox Discord"
+                aria-label="Open StockBlox Discord"
               />
             }
           >

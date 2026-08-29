@@ -44,7 +44,7 @@ const DEFAULT_SEARCH = {
   mode: "simple",
 } satisfies Pick<GamesSearch, "sort" | "sortDirection" | "mode">
 
-const LAST_SEARCH_STORAGE_KEY = "acquiblox.games.last-search"
+const LAST_SEARCH_STORAGE_KEY = "stockblox.games.last-search"
 
 const GAMES_SEARCH_KEYS: readonly (keyof GamesSearch)[] = [
   "sort",

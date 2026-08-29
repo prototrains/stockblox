@@ -32,7 +32,7 @@ export function EditUsernameDialog({
         <DialogHeader>
           <DialogTitle>Edit username</DialogTitle>
           <DialogDescription>
-            Your username identifies you across Acquiblox.
+            Your username identifies you across StockBlox.
           </DialogDescription>
         </DialogHeader>
         <EditUsernameForm user={user} onSaved={() => onOpenChange(false)} />

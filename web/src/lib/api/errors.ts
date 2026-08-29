@@ -4,7 +4,7 @@ import type { ErrorCode, ErrorDetail, ErrorEnvelope } from "@shared/errors"
 
 type ApiErrorCode = ErrorCode | "NETWORK"
 
-const NETWORK_MESSAGE = "Could not reach the Acquiblox server."
+const NETWORK_MESSAGE = "Could not reach the StockBlox server."
 const SERVER_MESSAGE = "The server returned an unexpected response."
 const FALLBACK_MESSAGE = "The request failed."
 

@@ -89,7 +89,7 @@ export function OfferVersionFields({
           Payment method
         </legend>
         <p className="text-muted -mt-1 text-xs select-none">
-          Acquiblox does not facilitate payments. Use the method you both agree
+          StockBlox does not facilitate payments. Use the method you both agree
           on off-platform.
         </p>
         <RadioGroup

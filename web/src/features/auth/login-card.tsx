@@ -22,9 +22,9 @@ const SUBMIT_LABELS = {
 function stepSubtitle(step: LoginStep, email: string): string {
   switch (step) {
     case "login":
-      return "Sign in to your Acquiblox account."
+      return "Sign in to your StockBlox account."
     case "register":
-      return "Start scouting the market with Acquiblox."
+      return "Start scouting the market with StockBlox."
     case "verify":
       return `Enter the code sent to ${email}.`
     case "forgot-email":
