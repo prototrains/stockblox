@@ -13,6 +13,7 @@ import { MINUTE_MS, SECOND_MS } from "@shared/time"
 const log = createLogger("pipeline-scoring")
 
 const SCORE_BATCH_SIZE = 200
+const SCORE_BACKFILL_RESERVE = 150
 const SCORE_CONCURRENCY = 4
 const SCORE_IDLE_DELAY_MS = MINUTE_MS
 const SCORE_PASS_DELAY_MS = SECOND_MS
@@ -29,19 +30,13 @@ export async function runScoreLoop(context: LoopContext): Promise<void> {
   while (!context.signal.aborted) {
     context.markProgress()
     const passStartedAt = Date.now()
-    const staleIds = await nextStaleScoreCandidates(
-      SCORE_BATCH_SIZE,
-      passStartedAt
-    )
-
-    const backfillLimit = SCORE_BATCH_SIZE - staleIds.length
     let backfillIds: number[] = []
-    if (backfillLimit > 0 && passStartedAt >= backfillResumeAt) {
+    if (passStartedAt >= backfillResumeAt) {
       backfillIds = await nextUnscoredGames(
-        backfillLimit,
+        SCORE_BACKFILL_RESERVE,
         backfillAfterUniverseId
       )
-      if (backfillIds.length === backfillLimit) {
+      if (backfillIds.length === SCORE_BACKFILL_RESERVE) {
         backfillAfterUniverseId = backfillIds.at(-1) ?? 0
       } else {
         backfillAfterUniverseId = 0
@@ -52,6 +47,11 @@ export async function runScoreLoop(context: LoopContext): Promise<void> {
             : SCORE_BACKFILL_IDLE_SWEEP_INTERVAL_MS)
       }
     }
+
+    const staleIds = await nextStaleScoreCandidates(
+      SCORE_BATCH_SIZE - backfillIds.length,
+      passStartedAt
+    )
 
     const candidates = [...staleIds, ...backfillIds]
     const rows = candidates.length === 0 ? [] : await gameRowsFor(candidates)
