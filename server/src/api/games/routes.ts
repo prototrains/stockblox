@@ -15,6 +15,7 @@ import {
   historyDayQuery,
 } from "@server/api/games/schemas"
 import { getScore } from "@server/api/games/score"
+import { getCreatorPortfolio } from "@server/api/games/portfolio"
 import {
   getCcuCandles,
   getDailySeries,
@@ -69,6 +70,11 @@ export const gamesRoutes = new Elysia({ name: "games", prefix: "/api/games" })
     auth: true,
     params: universeIdParam,
   })
+  .get(
+    "/:universeId/portfolio",
+    ({ params }) => getCreatorPortfolio(params.universeId),
+    { auth: true, params: universeIdParam }
+  )
   .get(
     "/:universeId/history",
     ({ params, query }) => getHistoricalSnapshot(params.universeId, query.at),

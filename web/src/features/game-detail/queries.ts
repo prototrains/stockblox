@@ -103,6 +103,16 @@ export function dailySeriesQuery(universeId: number) {
   })
 }
 
+export function creatorPortfolioQuery(universeId: number) {
+  return queryOptions({
+    queryKey: queryKeys.games.portfolio(universeId),
+    queryFn: ({ signal }) =>
+      unwrap(
+        client.api.games({ universeId }).portfolio.get({ fetch: { signal } })
+      ),
+  })
+}
+
 export function gameScoreQuery(universeId: number) {
   return queryOptions({
     queryKey: queryKeys.games.score(universeId),

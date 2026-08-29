@@ -40,7 +40,7 @@ const log = createLogger("scheduler")
 
 const EMPTY_FRONTIER_DELAY_MS = SECOND_MS
 const FRONTIER_YIELD_MS = 25
-const DISCOVERY_GAME_CEILING = 52_000
+const DISCOVERY_GAME_CEILING = 64_000
 const BROAD_DISCOVERY_GAME_CEILING = 30_000
 const BROAD_FRONTIER_KINDS = new Set<FrontierKind>([
   "autocomplete",

@@ -19,6 +19,8 @@ export const queryKeys = {
       ["games", "ccu-candles", universeId] as const,
     series: (universeId: number) => ["games", "series", universeId] as const,
     score: (universeId: number) => ["games", "score", universeId] as const,
+    portfolio: (universeId: number) =>
+      ["games", "portfolio", universeId] as const,
     contact: (universeId: number) => ["games", "contact", universeId] as const,
     insights: gameInsightKey,
     insight: (universeId: number, kind: string) =>

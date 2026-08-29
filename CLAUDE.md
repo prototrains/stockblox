@@ -51,7 +51,7 @@ Vocabulary:
 - UI copy reads like a person wrote it, never like a model. Every
   user-facing string is short, plain, and direct: no filler, no
   cheerful boilerplate (`Oops!`, `Something went wrong`, `Successfully
-  saved!`), no exclamation-mark enthusiasm, no narrating what the user
+saved!`), no exclamation-mark enthusiasm, no narrating what the user
   just did. Match the terse voice already in the app.
 
 ## Working style
