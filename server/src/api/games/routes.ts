@@ -15,7 +15,11 @@ import {
   historyDayQuery,
 } from "@server/api/games/schemas"
 import { getScore } from "@server/api/games/score"
-import { getCcuCandles, getDailySeries } from "@server/api/games/series"
+import {
+  getCcuCandles,
+  getDailySeries,
+  getHourlyVisits,
+} from "@server/api/games/series"
 import { getCcuHistory, getGame, getGenres } from "@server/api/games/service"
 import { getDashboardStats } from "@server/api/games/stats"
 import { enforceRateLimit } from "@server/api/lifecycle"
@@ -57,6 +61,7 @@ export const gamesRoutes = new Elysia({ name: "games", prefix: "/api/games" })
     "/:universeId/series",
     async ({ params }) => ({
       points: await getDailySeries(params.universeId),
+      hourlyVisits: await getHourlyVisits(params.universeId),
     }),
     { auth: true, params: universeIdParam }
   )

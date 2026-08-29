@@ -78,7 +78,11 @@ export async function sampleCcuPage(
   cursor: number
 ): Promise<CcuSweepPage> {
   const rows = await db
-    .select({ universeId: games.universeId, playing: games.playing })
+    .select({
+      universeId: games.universeId,
+      playing: games.playing,
+      visits: games.visits,
+    })
     .from(games)
     .where(
       and(
@@ -94,17 +98,27 @@ export async function sampleCcuPage(
   const inserted = await db.transaction(async (transaction) => {
     let insertedInTransaction = 0
     for (const rowChunk of bindChunks(rows)) {
-      insertedInTransaction += await runWrite(
-        transaction
-          .insert(ccuSamples)
-          .values(
-            rowChunk.map((row) => ({
-              universeId: row.universeId,
-              hourTs,
-              peakCcu: Math.max(0, row.playing),
-            }))
-          )
-          .onConflictDoNothing()
+      const written = await transaction
+        .insert(ccuSamples)
+        .values(
+          rowChunk.map((row) => ({
+            universeId: row.universeId,
+            hourTs,
+            peakCcu: Math.max(0, row.playing),
+            visits: row.visits,
+          }))
+        )
+        .onConflictDoUpdate({
+          target: [ccuSamples.universeId, ccuSamples.hourTs],
+          set: {
+            peakCcu: sql`greatest(${ccuSamples.peakCcu}, excluded.peak_ccu)`,
+            visits: sql`greatest(coalesce(${ccuSamples.visits}, 0), excluded.visits)`,
+          },
+        })
+        .returning({ created: sql<number>`(xmax = 0)::int` })
+      insertedInTransaction += written.reduce(
+        (total, row) => total + row.created,
+        0
       )
     }
     return insertedInTransaction

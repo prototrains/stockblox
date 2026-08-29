@@ -1,0 +1,1 @@
+ALTER TABLE "ccu_samples" ADD COLUMN "visits" bigint;

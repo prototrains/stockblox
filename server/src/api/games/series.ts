@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, lt, sql } from "drizzle-orm"
+import { and, asc, desc, eq, gte, isNotNull, lt, sql } from "drizzle-orm"
 
 import { db } from "@server/db"
 import { ccuSamples } from "@server/db/schema/ccu-samples"
@@ -23,6 +23,11 @@ export interface CcuCandle {
   low: number
   close: number
   source: "hourly" | "daily"
+}
+
+export interface HourlyVisitsPoint {
+  hourTs: number
+  visits: number
 }
 
 function dayBucketExpression() {
@@ -51,6 +56,28 @@ export async function getDailySeries(
     .orderBy(desc(gameDailySnapshots.dayTs))
     .limit(SERIES_WINDOW_DAYS)
   return rows.toReversed()
+}
+
+export async function getHourlyVisits(
+  universeId: number
+): Promise<HourlyVisitsPoint[]> {
+  const rows = await db
+    .select({ hourTs: ccuSamples.hourTs, visits: ccuSamples.visits })
+    .from(ccuSamples)
+    .where(
+      and(
+        eq(ccuSamples.universeId, universeId),
+        gte(ccuSamples.hourTs, Date.now() - SERIES_WINDOW_MS),
+        isNotNull(ccuSamples.visits)
+      )
+    )
+    .orderBy(asc(ccuSamples.hourTs))
+  const points: HourlyVisitsPoint[] = []
+  for (const row of rows) {
+    if (row.visits === null) continue
+    points.push({ hourTs: row.hourTs, visits: row.visits })
+  }
+  return points
 }
 
 export async function getCcuCandles(universeId: number): Promise<CcuCandle[]> {

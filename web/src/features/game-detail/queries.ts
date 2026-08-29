@@ -27,6 +27,10 @@ export type DailySeriesPoint = Treaty.Data<
   GameRoute["series"]["get"]
 >["points"][number]
 
+export type HourlyVisitsPoint = Treaty.Data<
+  GameRoute["series"]["get"]
+>["hourlyVisits"][number]
+
 export type AnalysisPayload = Treaty.Data<GameRoute["ai"]["get"]>
 
 export type AnalysisContent = Extract<
