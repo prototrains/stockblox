@@ -48,7 +48,7 @@ export type CardRow = Pick<GameRow, keyof typeof cardColumns>
 export interface GameCard extends CardRow {
   likeRatio: number
   ccuSpark: number[]
-  ccuTrend: number
+  ccuTrend: number | null
 }
 
 type DetailFields = Pick<
@@ -146,11 +146,19 @@ function likeRatioOf(upVotes: number, downVotes: number): number {
   return upVotes / total
 }
 
-function trendFromSpark(spark: readonly number[]): number {
-  if (spark.length < 2) return 0
-  const first = spark[0] ?? 0
-  const last = spark.at(-1) ?? 0
-  if (first === 0) return last > 0 ? 100 : 0
+const TREND_MIN_SAMPLES = 6
+const TREND_EDGE_SAMPLES = 3
+
+function meanOf(values: readonly number[]): number {
+  if (values.length === 0) return 0
+  return values.reduce((total, value) => total + value, 0) / values.length
+}
+
+function trendFromSpark(spark: readonly number[]): number | null {
+  if (spark.length < TREND_MIN_SAMPLES) return null
+  const first = meanOf(spark.slice(0, TREND_EDGE_SAMPLES))
+  const last = meanOf(spark.slice(-TREND_EDGE_SAMPLES))
+  if (first === 0) return last > 0 ? 100 : null
   return ((last - first) / first) * 100
 }
 

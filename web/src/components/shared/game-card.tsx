@@ -23,7 +23,7 @@ interface GameCardProps {
 
 export function GameCard({ game, footer }: GameCardProps) {
   const isPlatformCard = game.universeId === ROBLOX_AGGREGATE_UNIVERSE_ID
-  const trendingUp = game.ccuTrend >= 0
+  const trendingUp = (game.ccuTrend ?? 0) >= 0
   const likePercent = Math.min(
     100,
     Math.max(0, Math.round(game.likeRatio * 100))
@@ -146,23 +146,31 @@ export function GameCard({ game, footer }: GameCardProps) {
 
         <div className="mt-3 border-t pt-2">
           <div className="flex items-center justify-between px-3.5">
-            <span
-              className={cn(
-                "tabular text-2xs flex items-center gap-0.5 font-semibold",
-                trendingUp ? "text-success" : "text-danger"
-              )}
-            >
-              {trendingUp ? (
-                <Icons.TrendingUp className="size-3" aria-hidden />
-              ) : (
-                <Icons.TrendingDown className="size-3" aria-hidden />
-              )}
-              {trendingUp ? "+" : ""}
-              {game.ccuTrend.toFixed(0)}%
-            </span>
-            <span className="text-muted text-2xs font-semibold select-none">
-              48h
-            </span>
+            {game.ccuTrend === null ? (
+              <span className="text-muted text-2xs font-semibold select-none">
+                Not enough CCU history yet
+              </span>
+            ) : (
+              <>
+                <span
+                  className={cn(
+                    "tabular text-2xs flex items-center gap-0.5 font-semibold",
+                    trendingUp ? "text-success" : "text-danger"
+                  )}
+                >
+                  {trendingUp ? (
+                    <Icons.TrendingUp className="size-3" aria-hidden />
+                  ) : (
+                    <Icons.TrendingDown className="size-3" aria-hidden />
+                  )}
+                  {trendingUp ? "+" : ""}
+                  {game.ccuTrend.toFixed(0)}%
+                </span>
+                <span className="text-muted text-2xs font-semibold select-none">
+                  CCU
+                </span>
+              </>
+            )}
           </div>
           <div className="mt-1 h-11">
             <Sparkline data={game.ccuSpark} positive={trendingUp} />

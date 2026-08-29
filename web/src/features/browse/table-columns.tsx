@@ -54,7 +54,8 @@ function countCell(value: number): ReactNode {
   return <span title={formatFull(value)}>{formatCompact(value)}</span>
 }
 
-function trendCell(trend: number): ReactNode {
+function trendCell(trend: number | null): ReactNode {
+  if (trend === null) return MISSING_VALUE
   return (
     <span
       className={cn("font-medium", trend >= 0 ? "text-success" : "text-danger")}
@@ -138,7 +139,7 @@ export const TABLE_COLUMNS: readonly TableColumnSpec[] = [
   },
   {
     id: "trend",
-    label: "Trend 48h",
+    label: "CCU trend",
     width: 96,
     align: "end",
     sort: null,
