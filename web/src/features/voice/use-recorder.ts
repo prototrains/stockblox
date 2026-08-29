@@ -38,13 +38,9 @@ function rmsOf(samples: Float32Array): number {
 
 interface UseRecorderOptions {
   onUtterance: (audio: Blob) => void
-  onSpeechStart?: () => void
 }
 
-export function useRecorder({
-  onUtterance,
-  onSpeechStart,
-}: UseRecorderOptions) {
+export function useRecorder({ onUtterance }: UseRecorderOptions) {
   const [state, setState] = useState<RecorderState>(() =>
     recordingSupported() ? "idle" : "unsupported"
   )
@@ -53,12 +49,10 @@ export function useRecorder({
   const chunksRef = useRef<Blob[]>([])
   const cleanupRef = useRef<(() => void) | null>(null)
   const deliverRef = useRef(onUtterance)
-  const speechStartRef = useRef(onSpeechStart)
 
   useEffect(() => {
     deliverRef.current = onUtterance
-    speechStartRef.current = onSpeechStart
-  }, [onUtterance, onSpeechStart])
+  }, [onUtterance])
 
   const stop = () => {
     const recorder = recorderRef.current
@@ -111,7 +105,6 @@ export function useRecorder({
       analyser.getFloatTimeDomainData(samples)
       const loud = rmsOf(samples) >= SPEECH_RMS_THRESHOLD
       if (loud) {
-        if (!heardSpeech) speechStartRef.current?.()
         heardSpeech = true
         lastSpeechAt = Date.now()
         setSpeaking(true)

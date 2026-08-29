@@ -11,9 +11,11 @@ import { Spinner } from "@web/components/ui/spinner"
 import {
   fetchSpokenReply,
   sendVoiceTurn,
+  transcribeOnly,
   voiceCapabilitiesQuery,
 } from "@web/features/voice/queries"
 import { useRecorder } from "@web/features/voice/use-recorder"
+import { hasWakePhrase, stripWakePhrase } from "@web/features/voice/wake-phrase"
 import { queryKeys } from "@web/lib/query-keys"
 import { Icons } from "@web/lib/icons"
 import { cn } from "@web/lib/utils"
@@ -115,15 +117,34 @@ export function VoiceAssistant() {
     onError: () => setStatus("Something went wrong. Try again."),
   })
 
+  const handleUtterance = async (audio: Blob) => {
+    const player = audioRef.current
+    const speakingNow = player !== null && !player.paused
+    if (!speakingNow) {
+      turnMutation.mutate({ audio, text: null })
+      return
+    }
+    let heard = ""
+    try {
+      heard = await transcribeOnly(audio, AbortSignal.timeout(45_000))
+    } catch {
+      return
+    }
+    if (!hasWakePhrase(heard)) {
+      void resumeListeningRef.current?.()
+      return
+    }
+    player.pause()
+    setSpokenNow("")
+    const question = stripWakePhrase(heard)
+    turnMutation.mutate({
+      audio: null,
+      text: question.length > 0 ? question : heard,
+    })
+  }
+
   const recorder = useRecorder({
-    onUtterance: (audio) => turnMutation.mutate({ audio, text: null }),
-    onSpeechStart: () => {
-      const audio = audioRef.current
-      if (audio !== null && !audio.paused) {
-        audio.pause()
-        setSpokenNow("")
-      }
-    },
+    onUtterance: (audio) => void handleUtterance(audio),
   })
 
   useEffect(() => {
@@ -166,7 +187,7 @@ export function VoiceAssistant() {
       </h1>
       <p className="text-muted mt-1 text-sm">
         Ask what is worth looking at today. Every figure comes from your indexed
-        data.
+        data. While it is talking, say "hey StockBlox" to cut in.
       </p>
 
       <Card className="mt-4 gap-0 p-4">
@@ -223,12 +244,12 @@ export function VoiceAssistant() {
               ? "This browser cannot record audio."
               : recorder.state === "denied"
                 ? "Microphone access was blocked."
-                : listening
-                  ? recorder.speaking
-                    ? "Listening..."
-                    : "Pause for three seconds to send."
-                  : spokenNow.length > 0
-                    ? "Speaking..."
+                : spokenNow.length > 0
+                  ? 'Speaking. Say "hey StockBlox" to interrupt.'
+                  : listening
+                    ? recorder.speaking
+                      ? "Listening..."
+                      : "Pause for three seconds to send."
                     : status}
           </span>
         </div>
