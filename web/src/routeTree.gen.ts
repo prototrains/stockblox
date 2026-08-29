@@ -18,7 +18,6 @@ import { Route as AuthedAssistantRouteImport } from './routes/_authed/assistant'
 import { Route as AuthedBestBuysRouteImport } from './routes/_authed/best-buys'
 import { Route as AuthedDealsRouteImport } from './routes/_authed/deals'
 import { Route as AuthedIgnoredRouteImport } from './routes/_authed/ignored'
-import { Route as AuthedSubscriptionRouteImport } from './routes/_authed/subscription'
 import { Route as AuthedWatchlistRouteImport } from './routes/_authed/watchlist'
 import { Route as AuthedFoldersIndexRouteImport } from './routes/_authed/folders/index'
 import { Route as AuthedFoldersFolderIdRouteImport } from './routes/_authed/folders/$folderId'
@@ -71,11 +70,6 @@ const AuthedIgnoredRoute = AuthedIgnoredRouteImport.update({
   path: '/ignored',
   getParentRoute: () => AuthedRoute,
 } as any)
-const AuthedSubscriptionRoute = AuthedSubscriptionRouteImport.update({
-  id: '/subscription',
-  path: '/subscription',
-  getParentRoute: () => AuthedRoute,
-} as any)
 const AuthedWatchlistRoute = AuthedWatchlistRouteImport.update({
   id: '/watchlist',
   path: '/watchlist',
@@ -121,7 +115,6 @@ export interface FileRoutesByFullPath {
   '/best-buys': typeof AuthedBestBuysRoute
   '/deals': typeof AuthedDealsRoute
   '/ignored': typeof AuthedIgnoredRoute
-  '/subscription': typeof AuthedSubscriptionRoute
   '/watchlist': typeof AuthedWatchlistRoute
   '/folders/$folderId': typeof AuthedFoldersFolderIdRoute
   '/games/$universeId': typeof AuthedGamesUniverseIdRoute
@@ -139,7 +132,6 @@ export interface FileRoutesByTo {
   '/best-buys': typeof AuthedBestBuysRoute
   '/deals': typeof AuthedDealsRoute
   '/ignored': typeof AuthedIgnoredRoute
-  '/subscription': typeof AuthedSubscriptionRoute
   '/watchlist': typeof AuthedWatchlistRoute
   '/folders/$folderId': typeof AuthedFoldersFolderIdRoute
   '/games/$universeId': typeof AuthedGamesUniverseIdRoute
@@ -159,7 +151,6 @@ export interface FileRoutesById {
   '/_authed/best-buys': typeof AuthedBestBuysRoute
   '/_authed/deals': typeof AuthedDealsRoute
   '/_authed/ignored': typeof AuthedIgnoredRoute
-  '/_authed/subscription': typeof AuthedSubscriptionRoute
   '/_authed/watchlist': typeof AuthedWatchlistRoute
   '/_authed/folders/$folderId': typeof AuthedFoldersFolderIdRoute
   '/_authed/games/$universeId': typeof AuthedGamesUniverseIdRoute
@@ -179,7 +170,6 @@ export interface FileRouteTypes {
     | '/best-buys'
     | '/deals'
     | '/ignored'
-    | '/subscription'
     | '/watchlist'
     | '/folders/$folderId'
     | '/games/$universeId'
@@ -197,7 +187,6 @@ export interface FileRouteTypes {
     | '/best-buys'
     | '/deals'
     | '/ignored'
-    | '/subscription'
     | '/watchlist'
     | '/folders/$folderId'
     | '/games/$universeId'
@@ -216,7 +205,6 @@ export interface FileRouteTypes {
     | '/_authed/best-buys'
     | '/_authed/deals'
     | '/_authed/ignored'
-    | '/_authed/subscription'
     | '/_authed/watchlist'
     | '/_authed/folders/$folderId'
     | '/_authed/games/$universeId'
@@ -298,13 +286,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedIgnoredRouteImport
       parentRoute: typeof AuthedRoute
     }
-    '/_authed/subscription': {
-      id: '/_authed/subscription'
-      path: '/subscription'
-      fullPath: '/subscription'
-      preLoaderRoute: typeof AuthedSubscriptionRouteImport
-      parentRoute: typeof AuthedRoute
-    }
     '/_authed/watchlist': {
       id: '/_authed/watchlist'
       path: '/watchlist'
@@ -363,7 +344,6 @@ interface AuthedRouteChildren {
   AuthedBestBuysRoute: typeof AuthedBestBuysRoute
   AuthedDealsRoute: typeof AuthedDealsRoute
   AuthedIgnoredRoute: typeof AuthedIgnoredRoute
-  AuthedSubscriptionRoute: typeof AuthedSubscriptionRoute
   AuthedWatchlistRoute: typeof AuthedWatchlistRoute
   AuthedFoldersFolderIdRoute: typeof AuthedFoldersFolderIdRoute
   AuthedGamesUniverseIdRoute: typeof AuthedGamesUniverseIdRoute
@@ -379,7 +359,6 @@ const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedBestBuysRoute: AuthedBestBuysRoute,
   AuthedDealsRoute: AuthedDealsRoute,
   AuthedIgnoredRoute: AuthedIgnoredRoute,
-  AuthedSubscriptionRoute: AuthedSubscriptionRoute,
   AuthedWatchlistRoute: AuthedWatchlistRoute,
   AuthedFoldersFolderIdRoute: AuthedFoldersFolderIdRoute,
   AuthedGamesUniverseIdRoute: AuthedGamesUniverseIdRoute,

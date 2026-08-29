@@ -10,7 +10,6 @@ import {
   MenuItem,
 } from "@web/components/ui/menu"
 import { useAvatarImageUrl } from "@web/features/account/queries"
-import { CURRENT_PLAN_LABEL } from "@web/features/subscription/plans"
 import { Icons } from "@web/lib/icons"
 
 const NAVIGATION_GROUPS = {
@@ -72,9 +71,6 @@ function AccountMenu() {
         </span>
         <span className="flex min-w-0 items-center gap-1.5">
           <span className="-translate-y-px truncate">{username}</span>
-          <span className="text-muted translate-y-px text-xs">
-            {CURRENT_PLAN_LABEL}
-          </span>
         </span>
         <Icons.Selector className="size-3.5 shrink-0" aria-hidden />
       </DropdownMenuTrigger>
@@ -82,10 +78,6 @@ function AccountMenu() {
         <MenuItem render={<Link to="/account" />}>
           <Icons.Settings aria-hidden />
           Account settings
-        </MenuItem>
-        <MenuItem render={<Link to="/subscription" />}>
-          <Icons.CreditCard aria-hidden />
-          Subscription
         </MenuItem>
         <MenuItem variant="destructive" onClick={() => void clerk.signOut()}>
           <Icons.Logout aria-hidden />

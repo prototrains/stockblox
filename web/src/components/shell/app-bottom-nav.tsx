@@ -68,10 +68,6 @@ export function AppBottomNav() {
             <Icons.Settings aria-hidden />
             Account settings
           </MenuItem>
-          <MenuItem render={<Link to="/subscription" />}>
-            <Icons.CreditCard aria-hidden />
-            Subscription
-          </MenuItem>
           <MenuItem variant="destructive" onClick={() => void clerk.signOut()}>
             <Icons.Logout aria-hidden />
             Sign out
