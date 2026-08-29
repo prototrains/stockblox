@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: stockblox-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: ohio
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: SERVICE_ROLE
+        value: api
+      - key: TRUST_PROXY
+        value: "1"
+      - key: LOG_LEVEL
+        value: info
+      - key: DB_POOL_SIZE
+        value: "10"
+      - key: YUNWU_API_BASE_URL
+        value: https://integrate.api.nvidia.com/v1
+      - key: YUNWU_MODEL
+        value: deepseek-ai/deepseek-v4-pro-0813
+      - key: DATABASE_URL
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: ROBLOSECURITY
+        sync: false
+      - key: YUNWU_API_KEY
+        sync: false
