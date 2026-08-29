@@ -40,7 +40,13 @@ const log = createLogger("scheduler")
 
 const EMPTY_FRONTIER_DELAY_MS = SECOND_MS
 const FRONTIER_YIELD_MS = 25
-const DISCOVERY_GAME_CEILING = 25_000
+const DISCOVERY_GAME_CEILING = 40_000
+const BROAD_DISCOVERY_GAME_CEILING = 30_000
+const BROAD_FRONTIER_KINDS = new Set<FrontierKind>([
+  "autocomplete",
+  "group-games",
+  "group-search",
+])
 const CEILING_RECHECK_INTERVAL_MS = 60 * SECOND_MS
 const OMNI_RECOMMENDATION_INTERVAL_MS = 70 * SECOND_MS
 const STATUS_INTERVAL_MS = 30 * SECOND_MS
@@ -156,24 +162,19 @@ async function runKeywordMaintenanceLoop(context: LoopContext): Promise<void> {
 }
 
 let ceilingCheckedAt = 0
-let discoveryAtCeiling = false
+let indexedGameCount = 0
 
-async function discoveryCeilingReached(): Promise<boolean> {
+async function discoveryCeilingReached(kind: FrontierKind): Promise<boolean> {
   const now = Date.now()
   if (now - ceilingCheckedAt >= CEILING_RECHECK_INTERVAL_MS) {
     const aggregates = await enrichmentAggregates()
-    const reached = aggregates.games >= DISCOVERY_GAME_CEILING
-    if (reached !== discoveryAtCeiling) {
-      log.info(
-        reached
-          ? `Discovery paused at the ${DISCOVERY_GAME_CEILING} game ceiling; sampling and scoring continue`
-          : "Discovery resumed below the game ceiling"
-      )
-    }
-    discoveryAtCeiling = reached
+    indexedGameCount = aggregates.games
     ceilingCheckedAt = now
   }
-  return discoveryAtCeiling
+  const ceiling = BROAD_FRONTIER_KINDS.has(kind)
+    ? BROAD_DISCOVERY_GAME_CEILING
+    : DISCOVERY_GAME_CEILING
+  return indexedGameCount >= ceiling
 }
 
 async function runFrontierLoop(
@@ -182,7 +183,7 @@ async function runFrontierLoop(
 ): Promise<void> {
   while (!context.signal.aborted) {
     context.markProgress()
-    if (await discoveryCeilingReached()) {
+    if (await discoveryCeilingReached(kind)) {
       await delay(CEILING_RECHECK_INTERVAL_MS, context.signal)
       continue
     }
