@@ -101,7 +101,7 @@ export function AppSidebar() {
   return (
     <aside
       aria-label="Primary"
-      className="flex w-56 shrink-0 flex-col gap-3 pt-4 pr-1 pb-3 pl-3"
+      className="hidden w-56 shrink-0 flex-col gap-3 pt-4 pr-1 pb-3 pl-3 lg:flex"
     >
       <AccountMenu />
       <nav aria-label="Main navigation" className="flex flex-col gap-0.5">

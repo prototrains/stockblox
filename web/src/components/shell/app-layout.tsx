@@ -1,5 +1,6 @@
 import { Outlet } from "@tanstack/react-router"
 
+import { AppBottomNav } from "@web/components/shell/app-bottom-nav"
 import { AppSidebar } from "@web/components/shell/app-sidebar"
 
 export function AppLayout() {
@@ -12,7 +13,7 @@ export function AppLayout() {
         Skip to main content
       </a>
       <AppSidebar />
-      <div className="bg-background relative m-2 flex min-w-0 flex-1 flex-col rounded-xl border shadow-sm">
+      <div className="bg-background relative m-1.5 mb-[calc(4.25rem_+_env(safe-area-inset-bottom))] flex min-w-0 flex-1 flex-col rounded-xl border shadow-sm sm:m-2 lg:mb-2">
         <main
           id="main-content"
           className="min-h-0 flex-1 overflow-y-auto rounded-xl"
@@ -20,6 +21,7 @@ export function AppLayout() {
           <Outlet />
         </main>
       </div>
+      <AppBottomNav />
     </div>
   )
 }

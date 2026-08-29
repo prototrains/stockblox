@@ -3,7 +3,7 @@ import type { ReactNode } from "react"
 
 import { cn } from "@web/lib/utils"
 
-const pageShellVariants = cva("mx-auto w-full px-6 py-6", {
+const pageShellVariants = cva("mx-auto w-full px-4 py-4 sm:px-6 sm:py-6", {
   variants: {
     width: {
       wide: "max-w-375",

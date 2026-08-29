@@ -155,7 +155,7 @@ export function GamesBrowse({ search, onSearchChange }: GamesBrowseProps) {
 
   return (
     <div className="flex h-full min-h-0 flex-col lg:flex-row">
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-6">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-4 sm:p-6">
         <div className="flex shrink-0 flex-col pt-2">
           {!advanced && (
             <h1 className="self-center text-xl font-semibold tracking-tight select-none">
@@ -345,7 +345,7 @@ export function GamesBrowseSkeleton() {
   return (
     <output className="flex h-full min-h-0 flex-col lg:flex-row">
       <span className="sr-only">Loading games...</span>
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-6">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden p-4 sm:p-6">
         <div className="flex flex-col items-center pt-2">
           <Skeleton className="h-7 w-80 max-w-full" />
           <Skeleton className="mt-4 h-10 w-full max-w-xl rounded-full" />
