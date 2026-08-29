@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, inArray, isNotNull, isNull } from "drizzle-orm"
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte } from "drizzle-orm"
 
 import { bindChunks, runWrite } from "@server/core/pg"
 import { db } from "@server/db"
@@ -98,12 +98,13 @@ export async function markScoresStale(
 }
 
 export async function nextStaleScoreCandidates(
-  limit: number
+  limit: number,
+  now: number
 ): Promise<number[]> {
   const rows = await db
     .select({ universeId: gameScores.universeId })
     .from(gameScores)
-    .where(isNotNull(gameScores.staleAt))
+    .where(and(isNotNull(gameScores.staleAt), lte(gameScores.staleAt, now)))
     .orderBy(gameScores.staleAt)
     .limit(limit)
   return rows.map((row) => row.universeId)
