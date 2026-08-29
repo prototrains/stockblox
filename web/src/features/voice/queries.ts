@@ -25,23 +25,33 @@ export async function sendVoiceTurn(input: {
   history: readonly VoiceMessage[]
   signal: AbortSignal
 }): Promise<VoiceTurnResponse> {
-  const payload: {
-    tier: BestBuyTier
-    history: string
-    audio?: File
-    text?: string
-  } = {
-    tier: input.tier,
-    history: JSON.stringify(input.history),
-  }
+  let question = input.text ?? ""
   if (input.audio !== null) {
-    payload.audio = new File([input.audio], "turn.webm", {
-      type: input.audio.type,
-    })
+    const extension = input.audio.type.includes("mp4") ? "mp4" : "webm"
+    const heard = await unwrap(
+      client.api.voice.transcribe.post(
+        {
+          audio: new File([input.audio], `turn.${extension}`, {
+            type: input.audio.type,
+          }),
+        },
+        { fetch: { signal: input.signal } }
+      )
+    )
+    question = heard.text
   }
-  if (input.text !== null) payload.text = input.text
+  if (question.trim().length === 0) {
+    return { transcript: "", reply: "", action: null }
+  }
   return unwrap(
-    client.api.voice.turn.post(payload, { fetch: { signal: input.signal } })
+    client.api.voice.ask.post(
+      {
+        text: question,
+        tier: input.tier,
+        history: JSON.stringify(input.history),
+      },
+      { fetch: { signal: input.signal } }
+    )
   )
 }
 

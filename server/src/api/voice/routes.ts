@@ -14,13 +14,15 @@ import { BEST_BUY_TIERS } from "@shared/scores"
 import type { VoiceMessage } from "@shared/voice"
 
 const MAX_SPOKEN_CHARS = 600
+const TURN_TIMEOUT_MS = 120_000
 
-const turnBody = t.Object({
-  audio: t.Optional(t.File()),
-  text: t.Optional(t.String({ maxLength: 500 })),
+const askBody = t.Object({
+  text: t.String({ minLength: 1, maxLength: 500 }),
   tier: t.Optional(literalUnion(BEST_BUY_TIERS)),
   history: t.Optional(t.String({ maxLength: 8000 })),
 })
+
+const transcribeBody = t.Object({ audio: t.File() })
 
 const speakBody = t.Object({
   text: t.String({ minLength: 1, maxLength: MAX_SPOKEN_CHARS }),
@@ -46,6 +48,25 @@ function parseHistory(raw: string | undefined): VoiceMessage[] {
   }
 }
 
+async function runTurn(
+  userId: string,
+  question: string,
+  history: string | undefined,
+  tier: (typeof BEST_BUY_TIERS)[number] | undefined
+) {
+  if (question.length === 0) {
+    return { transcript: "", reply: "", action: null }
+  }
+  const turn = await answerVoiceTurn(
+    userId,
+    question,
+    parseHistory(history),
+    tier ?? "mid",
+    AbortSignal.timeout(TURN_TIMEOUT_MS)
+  )
+  return { transcript: question, reply: turn.reply, action: turn.action }
+}
+
 export const voiceRoutes = new Elysia({ name: "voice", prefix: "/api/voice" })
   .use(authMacro)
   .get(
@@ -57,28 +78,15 @@ export const voiceRoutes = new Elysia({ name: "voice", prefix: "/api/voice" })
     { auth: true }
   )
   .post(
-    "/turn",
-    async ({ body, userId }) => {
-      const spoken =
-        body.audio === undefined ? "" : await transcribeAudio(body.audio)
-      const question = spoken.length > 0 ? spoken : (body.text ?? "")
-      if (question.length === 0) {
-        return { transcript: "", reply: "", action: null }
-      }
-      const turn = await answerVoiceTurn(
-        userId,
-        question,
-        parseHistory(body.history),
-        body.tier ?? "mid",
-        AbortSignal.timeout(120_000)
-      )
-      return {
-        transcript: question,
-        reply: turn.reply,
-        action: turn.action,
-      }
-    },
-    { auth: true, body: turnBody, type: "multipart/form-data" }
+    "/ask",
+    ({ body, userId }) =>
+      runTurn(userId, body.text.trim(), body.history, body.tier),
+    { auth: true, body: askBody }
+  )
+  .post(
+    "/transcribe",
+    async ({ body }) => ({ text: await transcribeAudio(body.audio) }),
+    { auth: true, body: transcribeBody, type: "multipart/form-data" }
   )
   .post(
     "/speak",
