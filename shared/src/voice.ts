@@ -1,6 +1,7 @@
 export interface VoiceAction {
   kind: "analyze"
   universeId: number
+  gameName: string
 }
 
 export interface VoiceMessage {

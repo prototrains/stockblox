@@ -9,8 +9,10 @@ import { Button } from "@web/components/ui/button"
 import { Card } from "@web/components/ui/card"
 import { Input } from "@web/components/ui/input"
 import { Spinner } from "@web/components/ui/spinner"
+import { spokenDeepDive } from "@web/features/voice/deep-dive-summary"
 import {
   fetchSpokenReply,
+  runDeepDive,
   sendVoiceTurn,
   voiceCapabilitiesQuery,
 } from "@web/features/voice/queries"
@@ -20,6 +22,7 @@ import { Icons } from "@web/lib/icons"
 import { cn } from "@web/lib/utils"
 
 const TIER: BestBuyTier = "mid"
+const DEEP_DIVE_TIMEOUT_MS = 300_000
 
 const SILENT_CLIP =
   "data:audio/mpeg;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA//////////////////////////////////////////////////////////////////8AAAA8TEFNRTMuMTAwAc0AAAAAAAAAABSAJAJAQgAAgAAAAnGMUZoAAAAAAAAAAAAAAAAAAAAA//sQxAADwAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQxCADwAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"
@@ -48,6 +51,9 @@ export function VoiceAssistant() {
   const [status, setStatus] = useState("")
   const [spokenNow, setSpokenNow] = useState("")
   const [draft, setDraft] = useState("")
+  const [analyzing, setAnalyzing] = useState(false)
+  const [queuedNotice, setQueuedNotice] = useState("")
+  const queuedRef = useRef<string | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const nextIdRef = useRef(0)
   const logRef = useRef<HTMLDivElement>(null)
@@ -118,14 +124,42 @@ export function VoiceAssistant() {
       setStatus("")
       await speak(result.reply)
       if (result.action !== null) {
-        setStatus("Running the deeper analysis. This takes a minute.")
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.games.insights(result.action.universeId),
-        })
+        await runAnalysis(result.action.universeId, result.action.gameName)
       }
     },
     onError: () => setStatus("Something went wrong. Try again."),
   })
+
+  const runAnalysis = async (universeId: number, gameName: string) => {
+    recorder.stop()
+    setAnalyzing(true)
+    setStatus("Running the deep dive. This can take a couple of minutes.")
+    let summary: string
+    try {
+      const content = await runDeepDive(
+        universeId,
+        AbortSignal.timeout(DEEP_DIVE_TIMEOUT_MS)
+      )
+      summary = spokenDeepDive(gameName, content)
+    } catch {
+      summary =
+        "The deep dive did not finish. You can try again from the game page."
+    }
+    setAnalyzing(false)
+    setStatus("")
+    setTurns((current) => [
+      ...current,
+      { id: nextIdRef.current++, role: "assistant", content: summary },
+    ])
+    await speak(summary)
+    await queryClient.invalidateQueries({
+      queryKey: queryKeys.games.insights(universeId),
+    })
+    const queued = queuedRef.current
+    queuedRef.current = null
+    setQueuedNotice("")
+    if (queued !== null) turnMutation.mutate({ audio: null, text: queued })
+  }
 
   const recorder = useRecorder({
     onUtterance: (audio) => turnMutation.mutate({ audio, text: null }),
@@ -217,8 +251,14 @@ export function VoiceAssistant() {
           onSubmit={(event) => {
             event.preventDefault()
             const question = draft.trim()
-            if (question.length === 0 || busy) return
+            if (question.length === 0) return
             setDraft("")
+            if (analyzing) {
+              queuedRef.current = question
+              setQueuedNotice(question)
+              return
+            }
+            if (busy) return
             turnMutation.mutate({ audio: null, text: question })
           }}
           className="mt-4 flex items-center gap-2 border-t pt-4"
@@ -258,7 +298,7 @@ export function VoiceAssistant() {
               variant={listening ? "destructive" : "outline"}
               iconOnly
               aria-label={listening ? "Stop listening" : "Start listening"}
-              disabled={busy || recorder.state === "unsupported"}
+              disabled={busy || analyzing || recorder.state === "unsupported"}
               onClick={() => void handleMicPress()}
             >
               <Icons.Microphone aria-hidden />
@@ -266,8 +306,14 @@ export function VoiceAssistant() {
           )}
         </form>
 
+        {queuedNotice.length > 0 && (
+          <p className="text-muted mt-2 text-xs">
+            {`Queued until the deep dive finishes: "${queuedNotice}"`}
+          </p>
+        )}
+
         <div className="mt-2 flex items-center gap-3">
-          {busy && <Spinner className="size-4" />}
+          {(busy || analyzing) && <Spinner className="size-4" />}
           <span className="text-muted min-w-0 flex-1 truncate text-xs">
             {recorder.state === "unsupported"
               ? "This browser cannot record audio."

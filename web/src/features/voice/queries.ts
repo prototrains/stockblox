@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query"
 
 import type { BestBuyTier } from "@shared/scores"
 import type { VoiceAction, VoiceMessage } from "@shared/voice"
+import type { AnalysisContent } from "@web/features/game-detail/queries"
 import { authorizedFetch, client } from "@web/lib/api/client"
 import { unwrap } from "@web/lib/api/errors"
 import { queryKeys } from "@web/lib/query-keys"
@@ -53,6 +54,46 @@ export async function sendVoiceTurn(input: {
       { fetch: { signal: input.signal } }
     )
   )
+}
+
+const DEEP_DIVE_POLL_MS = 4000
+const DEEP_DIVE_MAX_WAIT_MS = 300_000
+
+function delay(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms)
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer)
+        reject(new Error("cancelled"))
+      },
+      { once: true }
+    )
+  })
+}
+
+export async function runDeepDive(
+  universeId: number,
+  signal: AbortSignal
+): Promise<AnalysisContent> {
+  await unwrap(
+    client.api
+      .games({ universeId })
+      .ai.generate.post({ force: false }, { fetch: { signal } })
+  )
+  const deadline = Date.now() + DEEP_DIVE_MAX_WAIT_MS
+  while (Date.now() < deadline) {
+    const payload = await unwrap(
+      client.api.games({ universeId }).ai.get({ fetch: { signal } })
+    )
+    if (payload.status === "ready") return payload.content
+    if (payload.status !== "generating") {
+      throw new Error("The analysis did not complete.")
+    }
+    await delay(DEEP_DIVE_POLL_MS, signal)
+  }
+  throw new Error("The analysis is taking longer than expected.")
 }
 
 export async function fetchSpokenReply(

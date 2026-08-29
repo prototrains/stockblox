@@ -83,8 +83,9 @@ function actionFrom(
   if (readString(value["kind"]) !== "analyze") return null
   const universeId = value["universeId"]
   if (typeof universeId !== "number") return null
-  const known = briefing.some((game) => game.universeId === universeId)
-  return known ? { kind: "analyze", universeId } : null
+  const known = briefing.find((game) => game.universeId === universeId)
+  if (known === undefined) return null
+  return { kind: "analyze", universeId, gameName: known.name }
 }
 
 function clampReply(reply: string): string {
