@@ -20,6 +20,22 @@ import { cn } from "@web/lib/utils"
 
 const TIER: BestBuyTier = "mid"
 
+const SILENT_CLIP =
+  "data:audio/mpeg;base64,//uQxAAAAAAAAAAAAAAAAAAAAAAAWGluZwAAAA8AAAACAAACcQCA//////////////////////////////////////////////////////////////////8AAAA8TEFNRTMuMTAwAc0AAAAAAAAAABSAJAJAQgAAgAAAAnGMUZoAAAAAAAAAAAAAAAAAAAAA//sQxAADwAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQxCADwAABpAAAACAAADSAAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV"
+
+async function unlockAudio(element: HTMLAudioElement): Promise<void> {
+  element.src = SILENT_CLIP
+  element.muted = true
+  try {
+    await element.play()
+    element.pause()
+    element.currentTime = 0
+  } catch {
+    element.muted = false
+  }
+  element.muted = false
+}
+
 interface Turn extends VoiceMessage {
   id: number
 }
@@ -45,6 +61,7 @@ export function VoiceAssistant() {
       const url = URL.createObjectURL(blob)
       const audio = audioRef.current ?? new Audio()
       audioRef.current = audio
+      audio.muted = false
       audio.src = url
       setSpokenNow(reply)
       audio.onended = () => {
@@ -103,6 +120,11 @@ export function VoiceAssistant() {
     if (recorder.state === "recording") {
       recorder.stop()
       return
+    }
+    if (audioRef.current === null) {
+      const element = new Audio()
+      audioRef.current = element
+      void unlockAudio(element)
     }
     setStatus("")
     await recorder.start()
