@@ -3,6 +3,15 @@ import { toast } from "sonner"
 
 import { GameIcon } from "@web/components/shared/game-visuals"
 import { PageShell } from "@web/components/shared/page-shell"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@web/components/ui/alert-dialog"
 import { Button } from "@web/components/ui/button"
 import { Card } from "@web/components/ui/card"
 import { Field, FormError } from "@web/components/ui/field"
@@ -16,16 +25,28 @@ export function PasswordGate({ lookup }: { lookup: OfferLookup }) {
   const passwordFieldId = useId()
   const [password, setPassword] = useState("")
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
   const unlock = useUnlockOffer(lookup.publicId)
+  const gameName = lookup.game?.name ?? "this game"
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSubmitError(null)
+    setConfirming(true)
+  }
+
+  function unlockOffer() {
     unlock.mutate(
       { password },
       {
-        onSuccess: () => toast.success("Offer unlocked"),
-        onError: (error) => setSubmitError(apiErrorMessage(error)),
+        onSuccess: () => {
+          setConfirming(false)
+          toast.success("Offer unlocked")
+        },
+        onError: (error) => {
+          setConfirming(false)
+          setSubmitError(apiErrorMessage(error))
+        },
       }
     )
   }
@@ -85,6 +106,27 @@ export function PasswordGate({ lookup }: { lookup: OfferLookup }) {
           </Button>
         </form>
       </Card>
+
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm your interest</AlertDialogTitle>
+            <AlertDialogDescription>
+              {`Please confirm you are interested in selling ${gameName}. Confirming only opens the offer so you can read the terms and reply.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Decline</AlertDialogCancel>
+            <Button
+              size="sm"
+              loading={unlock.isPending}
+              onClick={() => unlockOffer()}
+            >
+              Confirm and open
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </PageShell>
   )
 }

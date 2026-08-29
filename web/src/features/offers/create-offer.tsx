@@ -8,6 +8,15 @@ import { GameIcon } from "@web/components/shared/game-visuals"
 import { PageBreadcrumb } from "@web/components/shared/page-breadcrumb"
 import { PageHeader } from "@web/components/shared/page-header"
 import { PageShell } from "@web/components/shared/page-shell"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@web/components/ui/alert-dialog"
 import { Button, ButtonLink } from "@web/components/ui/button"
 import { Card } from "@web/components/ui/card"
 import { Field, FormError } from "@web/components/ui/field"
@@ -100,6 +109,7 @@ function CreateOfferForm({ universeId }: { universeId: number }) {
   const [errors, setErrors] = useState<OfferVersionErrors>({})
   const [passwordError, setPasswordError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState(false)
 
   const title = version.title.trim()
   const heading = title.length > 0 ? title : `Offer for ${game.name}`
@@ -119,7 +129,15 @@ function CreateOfferForm({ universeId }: { universeId: number }) {
     )
 
     if (!validation.ok || passwordTooShort) return
+    setConfirming(true)
+  }
 
+  function submitOffer() {
+    const validation = validateOfferVersion(version)
+    if (!validation.ok) {
+      setConfirming(false)
+      return
+    }
     const initiatorContact = contact.trim()
     create.mutate(
       {
@@ -130,13 +148,17 @@ function CreateOfferForm({ universeId }: { universeId: number }) {
       },
       {
         onSuccess: (detail) => {
+          setConfirming(false)
           toast.success("Offer created. Share the link with the owner.")
           void navigate({
             to: "/offers/$publicId",
             params: { publicId: detail.publicId },
           })
         },
-        onError: (error) => setSubmitError(apiErrorMessage(error)),
+        onError: (error) => {
+          setConfirming(false)
+          setSubmitError(apiErrorMessage(error))
+        },
       }
     )
   }
@@ -239,6 +261,27 @@ function CreateOfferForm({ universeId }: { universeId: number }) {
           </Button>
         </div>
       </div>
+
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirm your interest</AlertDialogTitle>
+            <AlertDialogDescription>
+              {`Please confirm you are interested in buying ${game.name}. The owner will see this offer and your terms.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Decline</AlertDialogCancel>
+            <Button
+              size="sm"
+              loading={create.isPending}
+              onClick={() => submitOffer()}
+            >
+              Confirm and send
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </form>
   )
 }

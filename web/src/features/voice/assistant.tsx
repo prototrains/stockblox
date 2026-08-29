@@ -7,15 +7,14 @@ import { PageShell } from "@web/components/shared/page-shell"
 import { StateView } from "@web/components/shared/state-view"
 import { Button } from "@web/components/ui/button"
 import { Card } from "@web/components/ui/card"
+import { Input } from "@web/components/ui/input"
 import { Spinner } from "@web/components/ui/spinner"
 import {
   fetchSpokenReply,
   sendVoiceTurn,
-  transcribeOnly,
   voiceCapabilitiesQuery,
 } from "@web/features/voice/queries"
 import { useRecorder } from "@web/features/voice/use-recorder"
-import { hasWakePhrase, stripWakePhrase } from "@web/features/voice/wake-phrase"
 import { queryKeys } from "@web/lib/query-keys"
 import { Icons } from "@web/lib/icons"
 import { cn } from "@web/lib/utils"
@@ -48,6 +47,7 @@ export function VoiceAssistant() {
   const [turns, setTurns] = useState<Turn[]>([])
   const [status, setStatus] = useState("")
   const [spokenNow, setSpokenNow] = useState("")
+  const [draft, setDraft] = useState("")
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const nextIdRef = useRef(0)
   const logRef = useRef<HTMLDivElement>(null)
@@ -73,11 +73,21 @@ export function VoiceAssistant() {
         void resumeListeningRef.current?.()
       }
       await audio.play()
-      void resumeListeningRef.current?.()
     } catch {
       setSpokenNow("")
       setStatus("Playback is unavailable, but the reply is written above.")
+      void resumeListeningRef.current?.()
     }
+  }
+
+  const stopSpeaking = () => {
+    const audio = audioRef.current
+    if (audio !== null && !audio.paused) {
+      audio.pause()
+      audio.currentTime = 0
+    }
+    setSpokenNow("")
+    void resumeListeningRef.current?.()
   }
 
   const turnMutation = useMutation({
@@ -117,34 +127,8 @@ export function VoiceAssistant() {
     onError: () => setStatus("Something went wrong. Try again."),
   })
 
-  const handleUtterance = async (audio: Blob) => {
-    const player = audioRef.current
-    const speakingNow = player !== null && !player.paused
-    if (!speakingNow) {
-      turnMutation.mutate({ audio, text: null })
-      return
-    }
-    let heard = ""
-    try {
-      heard = await transcribeOnly(audio, AbortSignal.timeout(45_000))
-    } catch {
-      return
-    }
-    if (!hasWakePhrase(heard)) {
-      void resumeListeningRef.current?.()
-      return
-    }
-    player.pause()
-    setSpokenNow("")
-    const question = stripWakePhrase(heard)
-    turnMutation.mutate({
-      audio: null,
-      text: question.length > 0 ? question : heard,
-    })
-  }
-
   const recorder = useRecorder({
-    onUtterance: (audio) => void handleUtterance(audio),
+    onUtterance: (audio) => turnMutation.mutate({ audio, text: null }),
   })
 
   useEffect(() => {
@@ -179,6 +163,7 @@ export function VoiceAssistant() {
 
   const busy = turnMutation.isPending
   const listening = recorder.state === "recording"
+  const speakingReply = spokenNow.length > 0
 
   return (
     <PageShell width="narrow">
@@ -187,7 +172,7 @@ export function VoiceAssistant() {
       </h1>
       <p className="text-muted mt-1 text-sm">
         Ask what is worth looking at today. Every figure comes from your indexed
-        data. While it is talking, say "hey StockBlox" to cut in.
+        data. It listens again on its own once it has finished speaking.
       </p>
 
       <Card className="mt-4 gap-0 p-4">
@@ -228,24 +213,68 @@ export function VoiceAssistant() {
           )}
         </div>
 
-        <div className="mt-4 flex items-center gap-3 border-t pt-4">
+        <form
+          onSubmit={(event) => {
+            event.preventDefault()
+            const question = draft.trim()
+            if (question.length === 0 || busy) return
+            setDraft("")
+            turnMutation.mutate({ audio: null, text: question })
+          }}
+          className="mt-4 flex items-center gap-2 border-t pt-4"
+        >
+          <Input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Type a question, or use the mic"
+            aria-label="Ask a question"
+            disabled={busy}
+            className="min-w-0 flex-1"
+          />
           <Button
-            size="lg"
-            variant={listening ? "destructive" : "default"}
-            disabled={busy || recorder.state === "unsupported"}
-            onClick={() => void handleMicPress()}
-            className="rounded-full"
+            type="submit"
+            size="sm"
+            iconOnly
+            aria-label="Send question"
+            disabled={busy || draft.trim().length === 0}
           >
-            {listening ? "Stop listening" : "Start talking"}
+            <Icons.Send aria-hidden />
           </Button>
+          {speakingReply ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              iconOnly
+              aria-label="Stop speaking"
+              onClick={() => stopSpeaking()}
+            >
+              <Icons.Close aria-hidden />
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant={listening ? "destructive" : "outline"}
+              iconOnly
+              aria-label={listening ? "Stop listening" : "Start listening"}
+              disabled={busy || recorder.state === "unsupported"}
+              onClick={() => void handleMicPress()}
+            >
+              <Icons.Microphone aria-hidden />
+            </Button>
+          )}
+        </form>
+
+        <div className="mt-2 flex items-center gap-3">
           {busy && <Spinner className="size-4" />}
           <span className="text-muted min-w-0 flex-1 truncate text-xs">
             {recorder.state === "unsupported"
               ? "This browser cannot record audio."
               : recorder.state === "denied"
                 ? "Microphone access was blocked."
-                : spokenNow.length > 0
-                  ? 'Speaking. Say "hey StockBlox" to interrupt.'
+                : speakingReply
+                  ? "Speaking. It listens again when it finishes."
                   : listening
                     ? recorder.speaking
                       ? "Listening..."

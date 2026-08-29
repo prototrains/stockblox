@@ -18,20 +18,6 @@ export const voiceCapabilitiesQuery = queryOptions({
     unwrap(client.api.voice.capabilities.get({ fetch: { signal } })),
 })
 
-export async function transcribeOnly(
-  audio: Blob,
-  signal: AbortSignal
-): Promise<string> {
-  const extension = audio.type.includes("mp4") ? "mp4" : "webm"
-  const heard = await unwrap(
-    client.api.voice.transcribe.post(
-      { audio: new File([audio], `turn.${extension}`, { type: audio.type }) },
-      { fetch: { signal } }
-    )
-  )
-  return heard.text
-}
-
 export async function sendVoiceTurn(input: {
   audio: Blob | null
   text: string | null
