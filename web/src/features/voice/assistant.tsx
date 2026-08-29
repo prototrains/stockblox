@@ -49,7 +49,8 @@ interface Turn extends VoiceMessage {
 
 const AGREEMENT_PATTERN =
   /\b(yes|yeah|yep|yup|sure|please|ok|okay|do it|go ahead|save it|add it)\b/i
-const REFUSAL_PATTERN = /\b(no|nope|nah|don'?t|do not|skip|later)\b/i
+const REFUSAL_PATTERN =
+  /\b(no|nope|nah|don'?t|do not|not (?:right )?now|skip|later)\b/i
 
 export function VoiceAssistant() {
   const capabilities = useQuery(voiceCapabilitiesQuery)
@@ -162,8 +163,8 @@ export function VoiceAssistant() {
   const answerSaveOffer = async (said: string): Promise<boolean> => {
     const pending = pendingSaveRef.current
     if (pending === null) return false
-    const agreed = AGREEMENT_PATTERN.test(said)
     const refused = REFUSAL_PATTERN.test(said)
+    const agreed = !refused && AGREEMENT_PATTERN.test(said)
     if (!agreed && !refused) return false
     pendingSaveRef.current = null
     let reply: string

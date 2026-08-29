@@ -5,10 +5,27 @@ import type { BestBuyTier } from "@shared/scores"
 import type { VoiceAction, VoiceMessage } from "@shared/voice"
 
 const BRIEFING_SIZE = 8
-const REPLY_MAX_TOKENS = 400
+const REPLY_MAX_TOKENS = 1600
 const REPLY_TEMPERATURE = 0.3
 const REPLY_MAX_CHARS = 420
-const REPLY_TIMEOUT_MS = 25_000
+const REPLY_TIMEOUT_MS = 45_000
+
+const REPLY_FIELD_PATTERN = /"reply"\s*:\s*"((?:[^"\\]|\\.)*)/
+
+function salvageReply(raw: string): string {
+  const match = REPLY_FIELD_PATTERN.exec(raw)
+  if (match?.[1] === undefined) {
+    return raw
+      .replaceAll(/[{}[\]"]/g, " ")
+      .replaceAll(/\s+/g, " ")
+      .trim()
+  }
+  return match[1]
+    .replaceAll(String.raw`\"`, '"')
+    .replaceAll(String.raw`\n`, " ")
+    .replaceAll(String.raw`\\`, "\\")
+    .trim()
+}
 const HISTORY_LIMIT = 6
 
 const SYSTEM_PROMPT = `You are the StockBlox voice assistant, speaking aloud to a Roblox studio owner or investor who has a couple of minutes on their phone.
@@ -139,15 +156,21 @@ export async function answerVoiceTurn(
   try {
     parsed = JSON.parse(completion.content)
   } catch {
-    return { reply: clampReply(completion.content), action: null, briefing }
+    parsed = null
   }
   if (!isRecord(parsed)) {
-    return { reply: clampReply(completion.content), action: null, briefing }
+    return {
+      reply: clampReply(salvageReply(completion.content)),
+      action: null,
+      briefing,
+    }
   }
 
   const reply = readString(parsed["reply"]) ?? ""
   return {
-    reply: clampReply(reply),
+    reply: clampReply(
+      reply.length > 0 ? reply : salvageReply(completion.content)
+    ),
     action: actionFrom(parsed["action"], briefing),
     briefing,
   }
