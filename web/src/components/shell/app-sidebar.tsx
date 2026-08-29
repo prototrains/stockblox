@@ -18,6 +18,7 @@ const NAVIGATION_GROUPS = {
     { to: HOME_ROUTE, label: "Games", icon: Icons.Gamepad },
     { to: "/best-buys", label: "Best Buys", icon: Icons.Target },
     { to: "/watchlist", label: "Watchlist", icon: Icons.Bookmark },
+    { to: "/assistant", label: "Assistant", icon: Icons.Sparkles },
   ]),
   manage: linkOptions([
     { to: "/folders", label: "Folders", icon: Icons.Folder },

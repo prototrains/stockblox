@@ -7,7 +7,7 @@ import type { EstimateConfidence } from "@shared/scores"
 import { DAY_MS } from "@shared/time"
 
 export const MAX_LISTED_RISK_SCORE = 7.5
-export const MIN_OBSERVED_DAYS = 14
+export const MIN_OBSERVED_DAYS = 0
 export const MIN_VOTES = 100
 
 const FULL_EVIDENCE_DAYS = 90

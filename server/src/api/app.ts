@@ -12,6 +12,7 @@ import { libraryRoutes } from "@server/api/library/routes"
 import { EXPOSED_RESPONSE_HEADERS, httpLifecycle } from "@server/api/lifecycle"
 import { myOffersRoutes, offerRoomRoutes } from "@server/api/offers/routes"
 import { presetsRoutes } from "@server/api/presets/routes"
+import { voiceRoutes } from "@server/api/voice/routes"
 import { config } from "@server/config"
 
 export const app = new Elysia()
@@ -38,5 +39,6 @@ export const app = new Elysia()
   .use(offerRoomRoutes)
   .use(avatarPublicRoutes)
   .use(avatarPrivateRoutes)
+  .use(voiceRoutes)
 
 export type App = typeof app

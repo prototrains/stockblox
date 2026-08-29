@@ -31,6 +31,9 @@ export const queryKeys = {
       ["games", "history", universeId, dayKey] as const,
   },
   stats: ["stats"] as const,
+  voice: {
+    capabilities: ["voice", "capabilities"] as const,
+  },
   genres: ["genres"] as const,
   me: {
     library: ["me", "library"] as const,

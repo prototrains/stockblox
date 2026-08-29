@@ -13,7 +13,7 @@ import { Icons } from "@web/lib/icons"
 const PRIMARY_ITEMS = linkOptions([
   { to: HOME_ROUTE, label: "Games", icon: Icons.Gamepad },
   { to: "/best-buys", label: "Best Buys", icon: Icons.Target },
-  { to: "/watchlist", label: "Watchlist", icon: Icons.Bookmark },
+  { to: "/assistant", label: "Assistant", icon: Icons.Sparkles },
   { to: "/deals", label: "Deals", icon: Icons.Briefcase },
 ])
 
@@ -52,6 +52,10 @@ export function AppBottomNav() {
           <span className="max-w-full truncate">More</span>
         </DropdownMenuTrigger>
         <DropdownMenuContent side="top" align="end" className="w-52">
+          <MenuItem render={<Link to="/watchlist" />}>
+            <Icons.Bookmark aria-hidden />
+            Watchlist
+          </MenuItem>
           <MenuItem render={<Link to="/folders" />}>
             <Icons.Folder aria-hidden />
             Folders

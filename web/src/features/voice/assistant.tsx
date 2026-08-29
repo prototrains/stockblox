@@ -1,0 +1,194 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useRef, useState } from "react"
+
+import type { BestBuyTier } from "@shared/scores"
+import { VOICE_PROMPTS, type VoiceMessage } from "@shared/voice"
+import { PageShell } from "@web/components/shared/page-shell"
+import { StateView } from "@web/components/shared/state-view"
+import { Button } from "@web/components/ui/button"
+import { Card } from "@web/components/ui/card"
+import { Spinner } from "@web/components/ui/spinner"
+import {
+  fetchSpokenReply,
+  sendVoiceTurn,
+  voiceCapabilitiesQuery,
+} from "@web/features/voice/queries"
+import { useRecorder } from "@web/features/voice/use-recorder"
+import { queryKeys } from "@web/lib/query-keys"
+import { Icons } from "@web/lib/icons"
+import { cn } from "@web/lib/utils"
+
+const TIER: BestBuyTier = "mid"
+
+interface Turn extends VoiceMessage {
+  id: number
+}
+
+export function VoiceAssistant() {
+  const capabilities = useQuery(voiceCapabilitiesQuery)
+  const queryClient = useQueryClient()
+  const recorder = useRecorder()
+  const [turns, setTurns] = useState<Turn[]>([])
+  const [status, setStatus] = useState("")
+  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const nextIdRef = useRef(0)
+  const logRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
+  }, [turns])
+
+  const speak = async (reply: string) => {
+    if (capabilities.data?.speech !== true) return
+    try {
+      const blob = await fetchSpokenReply(reply, AbortSignal.timeout(60_000))
+      const url = URL.createObjectURL(blob)
+      const audio = audioRef.current ?? new Audio()
+      audioRef.current = audio
+      audio.src = url
+      audio.onended = () => URL.revokeObjectURL(url)
+      await audio.play()
+    } catch {
+      setStatus("Playback is unavailable, but the reply is written above.")
+    }
+  }
+
+  const turnMutation = useMutation({
+    mutationFn: async (input: { audio: Blob | null; text: string | null }) => {
+      const history: VoiceMessage[] = turns.map((turn) => ({
+        role: turn.role,
+        content: turn.content,
+      }))
+      return sendVoiceTurn({
+        audio: input.audio,
+        text: input.text,
+        tier: TIER,
+        history,
+        signal: AbortSignal.timeout(150_000),
+      })
+    },
+    onMutate: () => setStatus("Thinking..."),
+    onSuccess: async (result) => {
+      if (result.transcript.length === 0) {
+        setStatus("I did not catch that. Try again.")
+        return
+      }
+      setTurns((current) => [
+        ...current,
+        { id: nextIdRef.current++, role: "user", content: result.transcript },
+        { id: nextIdRef.current++, role: "assistant", content: result.reply },
+      ])
+      setStatus("")
+      await speak(result.reply)
+      if (result.action !== null) {
+        setStatus("Running the deeper analysis. This takes a minute.")
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.games.insights(result.action.universeId),
+        })
+      }
+    },
+    onError: () => setStatus("Something went wrong. Try again."),
+  })
+
+  const handleMicPress = async () => {
+    if (recorder.state === "recording") {
+      const audio = await recorder.stop()
+      if (audio === null) {
+        setStatus("No audio was captured.")
+        return
+      }
+      turnMutation.mutate({ audio, text: null })
+      return
+    }
+    setStatus("")
+    await recorder.start()
+  }
+
+  if (capabilities.data?.transcription === false) {
+    return (
+      <PageShell width="narrow">
+        <StateView
+          icon={Icons.Search}
+          title="Voice assistant is off"
+          description="No transcription key is configured on this server."
+        />
+      </PageShell>
+    )
+  }
+
+  const busy = turnMutation.isPending
+  const listening = recorder.state === "recording"
+
+  return (
+    <PageShell width="narrow">
+      <h1 className="text-xl font-semibold tracking-tight select-none">
+        Voice assistant
+      </h1>
+      <p className="text-muted mt-1 text-sm">
+        Ask what is worth looking at today. Every figure comes from your indexed
+        data.
+      </p>
+
+      <Card className="mt-4 gap-0 p-4">
+        <div
+          ref={logRef}
+          className="flex max-h-96 min-h-32 flex-col gap-3 overflow-y-auto"
+        >
+          {turns.length === 0 ? (
+            <div className="flex flex-col gap-2 py-2">
+              {VOICE_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    turnMutation.mutate({ audio: null, text: prompt })
+                  }
+                  className="hover:bg-surface text-muted hover:text-foreground rounded-lg border px-3 py-2 text-left text-sm disabled:opacity-50"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
+          ) : (
+            turns.map((turn) => (
+              <div
+                key={turn.id}
+                className={cn(
+                  "max-w-[85%] rounded-xl px-3 py-2 text-sm",
+                  turn.role === "user"
+                    ? "bg-primary/15 self-end"
+                    : "bg-surface self-start"
+                )}
+              >
+                {turn.content}
+              </div>
+            ))
+          )}
+        </div>
+
+        <div className="mt-4 flex items-center gap-3 border-t pt-4">
+          <Button
+            size="lg"
+            variant={listening ? "destructive" : "default"}
+            disabled={busy || recorder.state === "unsupported"}
+            onClick={() => void handleMicPress()}
+            className="rounded-full"
+          >
+            {listening ? "Stop and send" : "Hold a conversation"}
+          </Button>
+          {busy && <Spinner className="size-4" />}
+          <span className="text-muted min-w-0 flex-1 truncate text-xs">
+            {recorder.state === "unsupported"
+              ? "This browser cannot record audio."
+              : recorder.state === "denied"
+                ? "Microphone access was blocked."
+                : listening
+                  ? "Listening..."
+                  : status}
+          </span>
+        </div>
+      </Card>
+    </PageShell>
+  )
+}

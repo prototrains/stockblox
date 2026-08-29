@@ -34,3 +34,9 @@ services:
         sync: false
       - key: FIRECRAWL_API_KEY
         sync: false
+      - key: AVALON_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: ELEVENLABS_VOICE_ID
+        value: EXAVITQu4vr4xnSDxMaL

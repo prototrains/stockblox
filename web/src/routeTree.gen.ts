@@ -14,6 +14,7 @@ import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as SsoCallbackRouteImport } from './routes/sso-callback'
 import { Route as AuthedAccountRouteImport } from './routes/_authed/account'
+import { Route as AuthedAssistantRouteImport } from './routes/_authed/assistant'
 import { Route as AuthedBestBuysRouteImport } from './routes/_authed/best-buys'
 import { Route as AuthedDealsRouteImport } from './routes/_authed/deals'
 import { Route as AuthedIgnoredRouteImport } from './routes/_authed/ignored'
@@ -48,6 +49,11 @@ const SsoCallbackRoute = SsoCallbackRouteImport.update({
 const AuthedAccountRoute = AuthedAccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedAssistantRoute = AuthedAssistantRouteImport.update({
+  id: '/assistant',
+  path: '/assistant',
   getParentRoute: () => AuthedRoute,
 } as any)
 const AuthedBestBuysRoute = AuthedBestBuysRouteImport.update({
@@ -111,6 +117,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/sso-callback': typeof SsoCallbackRoute
   '/account': typeof AuthedAccountRoute
+  '/assistant': typeof AuthedAssistantRoute
   '/best-buys': typeof AuthedBestBuysRoute
   '/deals': typeof AuthedDealsRoute
   '/ignored': typeof AuthedIgnoredRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/sso-callback': typeof SsoCallbackRoute
   '/account': typeof AuthedAccountRoute
+  '/assistant': typeof AuthedAssistantRoute
   '/best-buys': typeof AuthedBestBuysRoute
   '/deals': typeof AuthedDealsRoute
   '/ignored': typeof AuthedIgnoredRoute
@@ -147,6 +155,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/sso-callback': typeof SsoCallbackRoute
   '/_authed/account': typeof AuthedAccountRoute
+  '/_authed/assistant': typeof AuthedAssistantRoute
   '/_authed/best-buys': typeof AuthedBestBuysRoute
   '/_authed/deals': typeof AuthedDealsRoute
   '/_authed/ignored': typeof AuthedIgnoredRoute
@@ -166,6 +175,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/sso-callback'
     | '/account'
+    | '/assistant'
     | '/best-buys'
     | '/deals'
     | '/ignored'
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/sso-callback'
     | '/account'
+    | '/assistant'
     | '/best-buys'
     | '/deals'
     | '/ignored'
@@ -201,6 +212,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/sso-callback'
     | '/_authed/account'
+    | '/_authed/assistant'
     | '/_authed/best-buys'
     | '/_authed/deals'
     | '/_authed/ignored'
@@ -256,6 +268,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AuthedAccountRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/assistant': {
+      id: '/_authed/assistant'
+      path: '/assistant'
+      fullPath: '/assistant'
+      preLoaderRoute: typeof AuthedAssistantRouteImport
       parentRoute: typeof AuthedRoute
     }
     '/_authed/best-buys': {
@@ -340,6 +359,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthedRouteChildren {
   AuthedAccountRoute: typeof AuthedAccountRoute
+  AuthedAssistantRoute: typeof AuthedAssistantRoute
   AuthedBestBuysRoute: typeof AuthedBestBuysRoute
   AuthedDealsRoute: typeof AuthedDealsRoute
   AuthedIgnoredRoute: typeof AuthedIgnoredRoute
@@ -355,6 +375,7 @@ interface AuthedRouteChildren {
 
 const AuthedRouteChildren: AuthedRouteChildren = {
   AuthedAccountRoute: AuthedAccountRoute,
+  AuthedAssistantRoute: AuthedAssistantRoute,
   AuthedBestBuysRoute: AuthedBestBuysRoute,
   AuthedDealsRoute: AuthedDealsRoute,
   AuthedIgnoredRoute: AuthedIgnoredRoute,

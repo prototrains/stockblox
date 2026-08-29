@@ -200,6 +200,11 @@ export const config = {
   braveSearchApiKey: envValue("BRAVE_SEARCH_API_KEY"),
   linkupApiKey: envValue("LINKUP_API_KEY"),
   firecrawlApiKey: envValue("FIRECRAWL_API_KEY"),
+  voice: {
+    transcriptionApiKey: envValue("AVALON_API_KEY"),
+    speechApiKey: envValue("ELEVENLABS_API_KEY"),
+    speechVoiceId: envValue("ELEVENLABS_VOICE_ID") ?? "EXAVITQu4vr4xnSDxMaL",
+  },
   llm: {
     apiKey: envValue("YUNWU_API_KEY"),
     baseUrl: baseUrlFrom(
