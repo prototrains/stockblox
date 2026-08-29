@@ -198,6 +198,8 @@ export const config = {
     webContext: envBoolean("AI_WEB_CONTEXT", true),
   },
   braveSearchApiKey: envValue("BRAVE_SEARCH_API_KEY"),
+  linkupApiKey: envValue("LINKUP_API_KEY"),
+  firecrawlApiKey: envValue("FIRECRAWL_API_KEY"),
   llm: {
     apiKey: envValue("YUNWU_API_KEY"),
     baseUrl: baseUrlFrom(

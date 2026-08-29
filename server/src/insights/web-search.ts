@@ -20,6 +20,7 @@ const BROWSER_USER_AGENT =
   "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
 
 const BRAVE_ENDPOINT = "https://api.search.brave.com/res/v1/web/search"
+const LINKUP_ENDPOINT = "https://api.linkup.so/v1/search"
 const DUCKDUCKGO_HTML_ENDPOINT = "https://html.duckduckgo.com/html/"
 const DUCKDUCKGO_LITE_ENDPOINT = "https://lite.duckduckgo.com/lite/"
 
@@ -225,10 +226,69 @@ async function fetchBraveResults(
   }
 }
 
+function linkupResultsFrom(payload: unknown): WebSearchResult[] {
+  if (!isRecord(payload)) return []
+  const entries = payload["results"]
+  if (!Array.isArray(entries)) return []
+  const results: WebSearchResult[] = []
+  for (const entry of entries) {
+    if (!isRecord(entry)) continue
+    const url = typeof entry["url"] === "string" ? entry["url"] : ""
+    const title = typeof entry["name"] === "string" ? entry["name"] : ""
+    const content = typeof entry["content"] === "string" ? entry["content"] : ""
+    if (url.length === 0 || title.length === 0) continue
+    collectResult(results, title, url, content)
+    if (results.length >= MAX_RESULTS_PER_QUERY) break
+  }
+  return results
+}
+
+async function fetchLinkupResults(
+  query: string,
+  apiKey: string,
+  signal: AbortSignal
+): Promise<EndpointAttempt> {
+  try {
+    const response = await fetch(LINKUP_ENDPOINT, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${apiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        q: query,
+        depth: "standard",
+        outputType: "searchResults",
+      }),
+      signal: requestSignal(signal),
+    })
+    if (response.status === 429) return { results: [], blocked: true }
+    if (!response.ok) {
+      log.warn("Linkup search returned a non-OK status", {
+        status: response.status,
+      })
+      return { results: [], blocked: false }
+    }
+    return {
+      results: linkupResultsFrom(await response.json()),
+      blocked: false,
+    }
+  } catch (error) {
+    log.warn("A Linkup search request failed", { error })
+    return { results: [], blocked: false }
+  }
+}
+
 async function searchAcrossProviders(
   query: string,
   signal: AbortSignal
 ): Promise<EndpointAttempt> {
+  const linkupApiKey = config.linkupApiKey
+  if (linkupApiKey !== null) {
+    const linkup = await fetchLinkupResults(query, linkupApiKey, signal)
+    if (linkup.results.length > 0 || linkup.blocked) return linkup
+  }
+
   const braveApiKey = config.braveSearchApiKey
   if (braveApiKey !== null) {
     const brave = await fetchBraveResults(query, braveApiKey, signal)
