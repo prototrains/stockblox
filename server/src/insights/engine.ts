@@ -46,7 +46,7 @@ import {
 } from "@server/roblox/signals"
 import type { ScoreResult } from "@server/scores/engine"
 import type { InsightKind } from "@shared/insights"
-import { HOUR_MS, MINUTE_MS } from "@shared/time"
+import { MINUTE_MS } from "@shared/time"
 
 const log = createLogger("insights")
 
@@ -153,7 +153,7 @@ const INSIGHT_SPECS: {
     systemPrompt: ANALYSIS_SYSTEM_PROMPT,
     maxOutputTokens: 5000,
     temperature: 0.4,
-    cooldownMs: HOUR_MS,
+    cooldownMs: 0,
     label: "acquisition analysis",
     decodeContent: decodeAnalysisContent,
     buildUserPrompt: analysisUserPrompt,
@@ -163,7 +163,7 @@ const INSIGHT_SPECS: {
     systemPrompt: REVENUE_SYSTEM_PROMPT,
     maxOutputTokens: 2800,
     temperature: 0.35,
-    cooldownMs: 30 * MINUTE_MS,
+    cooldownMs: 0,
     label: "revenue estimate",
     decodeContent: decodeRevenueContent,
     buildUserPrompt: revenueUserPrompt,

@@ -166,9 +166,9 @@ const RATE_LIMIT_BUDGETS = {
   ip: { capacity: 300, refillPerSecond: 5 },
   tokenVerification: { capacity: 200, refillPerSecond: 4 },
   user: { capacity: 150, refillPerSecond: 2.5 },
-  insightsGeneration: { capacity: 8, refillPerSecond: 0.05 },
-  contactRefresh: { capacity: 8, refillPerSecond: 0.05 },
-  offerUnlock: { capacity: 6, refillPerSecond: 0.02 },
+  insightsGeneration: { capacity: 500, refillPerSecond: 10 },
+  contactRefresh: { capacity: 500, refillPerSecond: 10 },
+  offerUnlock: { capacity: 500, refillPerSecond: 10 },
 } as const satisfies Record<string, TokenBucketConfig>
 
 const clientOrigin = parseHttpUrl(
