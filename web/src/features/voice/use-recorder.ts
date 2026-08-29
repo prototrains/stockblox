@@ -38,9 +38,13 @@ function rmsOf(samples: Float32Array): number {
 
 interface UseRecorderOptions {
   onUtterance: (audio: Blob) => void
+  onSpeechStart?: () => void
 }
 
-export function useRecorder({ onUtterance }: UseRecorderOptions) {
+export function useRecorder({
+  onUtterance,
+  onSpeechStart,
+}: UseRecorderOptions) {
   const [state, setState] = useState<RecorderState>(() =>
     recordingSupported() ? "idle" : "unsupported"
   )
@@ -49,10 +53,12 @@ export function useRecorder({ onUtterance }: UseRecorderOptions) {
   const chunksRef = useRef<Blob[]>([])
   const cleanupRef = useRef<(() => void) | null>(null)
   const deliverRef = useRef(onUtterance)
+  const speechStartRef = useRef(onSpeechStart)
 
   useEffect(() => {
     deliverRef.current = onUtterance
-  }, [onUtterance])
+    speechStartRef.current = onSpeechStart
+  }, [onUtterance, onSpeechStart])
 
   const stop = () => {
     const recorder = recorderRef.current
@@ -69,9 +75,16 @@ export function useRecorder({ onUtterance }: UseRecorderOptions) {
       setState("unsupported")
       return
     }
+    if (recorderRef.current !== null) return
     let stream: MediaStream
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      })
     } catch {
       setState("denied")
       return
@@ -98,6 +111,7 @@ export function useRecorder({ onUtterance }: UseRecorderOptions) {
       analyser.getFloatTimeDomainData(samples)
       const loud = rmsOf(samples) >= SPEECH_RMS_THRESHOLD
       if (loud) {
+        if (!heardSpeech) speechStartRef.current?.()
         heardSpeech = true
         lastSpeechAt = Date.now()
         setSpeaking(true)

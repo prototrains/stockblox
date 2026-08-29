@@ -72,7 +72,9 @@ export const gamesRoutes = new Elysia({ name: "games", prefix: "/api/games" })
   })
   .get(
     "/:universeId/portfolio",
-    ({ params }) => getCreatorPortfolio(params.universeId),
+    async ({ params }) => ({
+      portfolio: await getCreatorPortfolio(params.universeId),
+    }),
     { auth: true, params: universeIdParam }
   )
   .get(

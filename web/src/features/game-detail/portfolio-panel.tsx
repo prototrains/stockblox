@@ -32,8 +32,9 @@ export function PortfolioPanel({ universeId }: { universeId: number }) {
       </Card>
     )
   }
-  const data = portfolio.data
+  const data = portfolio.data?.portfolio
   if (data === undefined || data === null) return null
+  if (!Array.isArray(data.entries)) return null
 
   return (
     <Card className="gap-0 p-5">

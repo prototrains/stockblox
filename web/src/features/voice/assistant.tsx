@@ -49,6 +49,7 @@ export function VoiceAssistant() {
   const audioRef = useRef<HTMLAudioElement | null>(null)
   const nextIdRef = useRef(0)
   const logRef = useRef<HTMLDivElement>(null)
+  const resumeListeningRef = useRef<(() => Promise<void>) | null>(null)
 
   useEffect(() => {
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight })
@@ -67,8 +68,10 @@ export function VoiceAssistant() {
       audio.onended = () => {
         URL.revokeObjectURL(url)
         setSpokenNow("")
+        void resumeListeningRef.current?.()
       }
       await audio.play()
+      void resumeListeningRef.current?.()
     } catch {
       setSpokenNow("")
       setStatus("Playback is unavailable, but the reply is written above.")
@@ -114,7 +117,18 @@ export function VoiceAssistant() {
 
   const recorder = useRecorder({
     onUtterance: (audio) => turnMutation.mutate({ audio, text: null }),
+    onSpeechStart: () => {
+      const audio = audioRef.current
+      if (audio !== null && !audio.paused) {
+        audio.pause()
+        setSpokenNow("")
+      }
+    },
   })
+
+  useEffect(() => {
+    resumeListeningRef.current = recorder.start
+  }, [recorder.start])
 
   const handleMicPress = async () => {
     if (recorder.state === "recording") {
