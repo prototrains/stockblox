@@ -1,5 +1,11 @@
 import type { games } from "@server/db/schema/games"
 import {
+  bestUrlToScrape,
+  pageScrapeEnabled,
+  scrapePage,
+  type ScrapedPage,
+} from "@server/insights/page-scrape"
+import {
   runSearchBatch,
   sanitizeGameTitleForSearch,
   webSearchEnabled,
@@ -62,6 +68,7 @@ export interface AnalysisWebResearch {
   outlierFlags: string[]
   queriesRun: string[]
   findings: WebSearchFinding[]
+  scrapedPage: ScrapedPage | null
 }
 
 function isPopularEnoughForWeb(game: GameRow, score: ScoreResult): boolean {
@@ -102,7 +109,21 @@ export async function fetchAnalysisWebResearch(
   ).map((rule) => rule.flag)
   const queriesRun = analysisQueriesFor(game.name, outlierFlags)
   const findings = await runSearchBatch(queriesRun, signal)
-  return { outlierFlags, queriesRun, findings }
+  const scrapedPage = pageScrapeEnabled()
+    ? await scrapeBestFinding(findings, signal)
+    : null
+  return { outlierFlags, queriesRun, findings, scrapedPage }
+}
+
+async function scrapeBestFinding(
+  findings: readonly WebSearchFinding[],
+  signal: AbortSignal
+): Promise<ScrapedPage | null> {
+  const urls = findings.flatMap((finding) =>
+    finding.results.map((result) => result.url)
+  )
+  const target = bestUrlToScrape(urls)
+  return target === null ? null : scrapePage(target, signal)
 }
 
 export async function fetchRevenueWebResearch(

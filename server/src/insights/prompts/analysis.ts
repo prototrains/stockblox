@@ -48,6 +48,7 @@ Current Roblox platform reality, mid-2026 (ground platformContext and strategy a
 - monetization.gamepasses and monetization.devProducts: ground truth from Roblox APIs. Gamepasses are one-time unlocks; developer products are repeatable purchases (revives, currency, boosts) that often carry most of the revenue in casual and simulator games. Name specific items when discussing monetization, and never treat a short or cheap ladder as proof of weak revenue when measured traffic is large.
 - heuristicScores: OUR formula outputs, not measurements. heuristicMonthlyUsd comes from a crude CCU formula that sees no store data. revenueEstimate.estimatedMonthlyUsd, when present, comes from a dedicated model run over the full store ladder (gamepasses and developer products) and measured traffic; its assumptions field lists what it hinges on.
 - webResearch: search snippets with URLs, when present. Cross-check them against the payload stats; they may be outdated or about a different game with the same name. When null, treat social buzz as unknown.
+- webResearch.scrapedPage: the full text of the single most relevant page found, usually a wiki or a tracking site, truncated. It is richer than the snippets and is the best evidence for community depth, update cadence and franchise history, but it is fan-written and unverified, so prefer payload stats whenever the two disagree.
 </payload_guide>
 
 <valuation_rules>

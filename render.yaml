@@ -30,3 +30,7 @@ services:
         sync: false
       - key: YUNWU_API_KEY
         sync: false
+      - key: LINKUP_API_KEY
+        sync: false
+      - key: FIRECRAWL_API_KEY
+        sync: false
