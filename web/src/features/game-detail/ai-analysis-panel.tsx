@@ -2,9 +2,15 @@ import { useQuery } from "@tanstack/react-query"
 import type { ReactNode } from "react"
 
 import { QueryView } from "@web/components/shared/query-view"
+import { toneTextClass } from "@web/components/shared/tone"
 import { Button } from "@web/components/ui/button"
 import { Card } from "@web/components/ui/card"
 import { Skeleton } from "@web/components/ui/skeleton"
+import {
+  BulletList,
+  InsightCard,
+  InsightSection,
+} from "@web/features/game-detail/insight-cards"
 import { generationErrorMessage } from "@web/features/game-detail/insight-errors"
 import {
   analysisQuery,
@@ -12,44 +18,13 @@ import {
   type AnalysisContent,
   type AnalysisPayload,
 } from "@web/features/game-detail/queries"
-import { ToneDot, toneTextClass, type Tone } from "@web/components/shared/tone"
 import {
   INVESTMENT_RATING_TONES,
   normalizeInvestmentRating,
 } from "@web/lib/display"
 import { formatScore, formatUsd } from "@web/lib/format"
-import { Icons, type IconComponent } from "@web/lib/icons"
+import { Icons } from "@web/lib/icons"
 import { cn } from "@web/lib/utils"
-
-function InsightSection({
-  title,
-  children,
-}: {
-  title: string
-  children: ReactNode
-}) {
-  return (
-    <Card className="gap-0 border p-4 shadow-none">
-      <h3 className="text-muted mb-2 text-xs font-semibold select-none">
-        {title}
-      </h3>
-      {children}
-    </Card>
-  )
-}
-
-function BulletList({ items, tone }: { items: readonly string[]; tone: Tone }) {
-  return (
-    <ul className="space-y-2 text-sm leading-relaxed">
-      {items.map((item, index) => (
-        <li key={index} className="flex gap-2">
-          <ToneDot tone={tone} className="mt-1.5 size-1" />
-          <span>{item}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
 
 function LabelledLine({
   label,
@@ -62,34 +37,6 @@ function LabelledLine({
     <p>
       <span className="text-muted">{label}</span> {children}
     </p>
-  )
-}
-
-interface InsightCardProps {
-  title: string
-  items: readonly string[]
-  tone: Tone
-  icon: IconComponent
-}
-
-function InsightCard({ title, items, tone, icon: Icon }: InsightCardProps) {
-  return (
-    <Card className="gap-0 border p-4 shadow-none">
-      <div
-        className={cn(
-          "mb-3 flex items-center gap-2 text-xs font-semibold",
-          toneTextClass({ tone })
-        )}
-      >
-        <Icon className="size-4" aria-hidden />
-        {title}
-      </div>
-      {items.length === 0 ? (
-        <p className="text-muted text-xs select-none">None listed</p>
-      ) : (
-        <BulletList items={items} tone={tone} />
-      )}
-    </Card>
   )
 }
 
@@ -322,9 +269,7 @@ function AnalysisPanelBody({
   return (
     <Card className="gap-0 p-5">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-lg font-semibold select-none">
-          Acquisition analysis
-        </h2>
+        <h2 className="text-lg font-semibold select-none">AI analysis</h2>
         <Button
           size="sm"
           onClick={() =>
@@ -355,7 +300,7 @@ function AnalysisPanelBody({
         <p className="text-muted mt-4 text-sm select-none">
           {payload.status === "error"
             ? `Last attempt failed: ${payload.message}`
-            : "Click Generate to produce an acquisition analysis."}
+            : "Optional: a longer written report that also looks at web results. Takes about a minute."}
         </p>
       )}
     </Card>

@@ -358,6 +358,16 @@ export async function postCounter(
   }
   const now = Date.now()
   await requireAccess(offer, userId, now)
+  const versionCount = await db.$count(
+    offerVersions,
+    eq(offerVersions.offerId, offer.id)
+  )
+  if (versionCount >= OFFER_LIMITS.versionsPerOffer) {
+    throw new AppError(
+      "LIMIT_REACHED",
+      `A deal can have at most ${OFFER_LIMITS.versionsPerOffer} versions.`
+    )
+  }
 
   const username = await resolveUsername(userId)
   const nextStatus = offer.status === "open" ? "countered" : offer.status
@@ -383,6 +393,16 @@ export async function postMessage(
   const offer = await loadOffer(publicId)
   const now = Date.now()
   await requireAccess(offer, userId, now)
+  const messageCount = await db.$count(
+    offerMessages,
+    eq(offerMessages.offerId, offer.id)
+  )
+  if (messageCount >= OFFER_LIMITS.messagesPerOffer) {
+    throw new AppError(
+      "LIMIT_REACHED",
+      `A deal can have at most ${OFFER_LIMITS.messagesPerOffer} messages.`
+    )
+  }
 
   const username = await resolveUsername(userId)
   const inserted = await db

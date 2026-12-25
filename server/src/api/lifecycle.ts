@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm"
 import { Elysia, type ValidationError } from "elysia"
 
 import { config } from "@server/config"
@@ -10,6 +11,7 @@ import {
   rateLimited,
   validationFailed,
 } from "@server/core/errors"
+import { isRecord } from "@server/core/guards"
 import { createLogger } from "@server/core/logger"
 import { TokenBucketLimiter } from "@server/core/rate-limit/token-bucket"
 import type { ValidationFieldError } from "@shared/errors"
@@ -20,6 +22,9 @@ const serverLog = createLogger("server")
 
 const MAX_REPORTED_FIELDS = 20
 const SWEEP_INTERVAL_MS = 5 * MINUTE_MS
+const SITEWIDE_KEY = "everyone"
+
+const UNSTORABLE_VALUE_CODES = new Set(["22003", "22021", "22P05"])
 
 export const EXPOSED_RESPONSE_HEADERS = [
   "X-RateLimit-Limit",
@@ -36,9 +41,23 @@ const rateLimiters = {
     config.rateLimits.tokenVerification
   ),
   user: new TokenBucketLimiter("user", config.rateLimits.user),
+  upload: new TokenBucketLimiter("upload", config.rateLimits.upload),
+  uploadSitewide: new TokenBucketLimiter(
+    "upload-sitewide",
+    config.rateLimits.uploadSitewide
+  ),
   insightsGeneration: new TokenBucketLimiter(
     "insights-generation",
     config.rateLimits.insightsGeneration
+  ),
+  insightsGenerationSitewide: new TokenBucketLimiter(
+    "insights-generation-sitewide",
+    config.rateLimits.insightsGenerationSitewide
+  ),
+  voiceTurn: new TokenBucketLimiter("voice-turn", config.rateLimits.voiceTurn),
+  voiceTurnSitewide: new TokenBucketLimiter(
+    "voice-turn-sitewide",
+    config.rateLimits.voiceTurnSitewide
   ),
   contactRefresh: new TokenBucketLimiter(
     "contact-refresh",
@@ -47,6 +66,10 @@ const rateLimiters = {
   offerUnlock: new TokenBucketLimiter(
     "offer-unlock",
     config.rateLimits.offerUnlock
+  ),
+  offerUnlockPerOffer: new TokenBucketLimiter(
+    "offer-unlock-per-offer",
+    config.rateLimits.offerUnlockPerOffer
   ),
 } satisfies Record<keyof typeof config.rateLimits, TokenBucketLimiter>
 
@@ -65,6 +88,15 @@ export function enforceRateLimit(
     "Too many requests. Wait a moment and try again.",
     result.retryAfterSeconds
   )
+}
+
+export function enforceSharedRateLimit(
+  feature: "insightsGeneration" | "upload" | "voiceTurn",
+  userId: string,
+  headers: Record<string, string | number>
+): void {
+  enforceRateLimit(feature, userId, headers)
+  enforceRateLimit(`${feature}Sitewide`, SITEWIDE_KEY, headers)
 }
 
 let sweepTimer: ReturnType<typeof setInterval> | null = null
@@ -92,13 +124,20 @@ export function clientAddress(
   request: Request
 ): string {
   if (config.trustProxy) {
-    const forwarded = request.headers.get("x-forwarded-for")
-    if (forwarded !== null) {
-      const nearestHop = forwarded.split(",").at(-1)?.trim()
-      if (nearestHop !== undefined && nearestHop.length > 0) return nearestHop
-    }
+    const connecting = request.headers.get("cf-connecting-ip")?.trim() ?? ""
+    if (connecting.length > 0) return connecting
   }
   return server?.requestIP(request)?.address ?? "unknown"
+}
+
+function isUnstorableValue(error: unknown): boolean {
+  if (!(error instanceof DrizzleQueryError)) return false
+  const cause: unknown = error.cause
+  return (
+    isRecord(cause) &&
+    typeof cause["code"] === "string" &&
+    UNSTORABLE_VALUE_CODES.has(cause["code"])
+  )
 }
 
 interface RequestRecord {
@@ -136,6 +175,8 @@ export const httpLifecycle = new Elysia({ name: "http-lifecycle" })
     const requestId = crypto.randomUUID()
     requestRecords.set(request, { requestId, startedAt: performance.now() })
     set.headers["x-request-id"] = requestId
+    set.headers["x-content-type-options"] = "nosniff"
+    set.headers["cache-control"] = "no-store"
     enforceRateLimit("ip", clientAddress(server, request), set.headers)
   })
   .onError(({ code, error, path, request, route, set }) => {
@@ -164,6 +205,14 @@ export const httpLifecycle = new Elysia({ name: "http-lifecycle" })
         fields: failure.details?.fields,
       })
       return errorEnvelope(failure)
+    }
+    if (isUnstorableValue(error)) {
+      set.status = 400
+      httpLog.warn(`${method} ${matched} sent a value that cannot be stored`, {
+        ...where,
+        error,
+      })
+      return errorEnvelope(badRequest("One of those values cannot be used."))
     }
     if (code === "NOT_FOUND") {
       set.status = 404

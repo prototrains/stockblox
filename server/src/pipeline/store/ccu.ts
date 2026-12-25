@@ -1,20 +1,10 @@
-import {
-  and,
-  asc,
-  gt,
-  gte,
-  inArray,
-  isNotNull,
-  lt,
-  max,
-  or,
-  sql,
-} from "drizzle-orm"
+import { and, asc, eq, gt, gte, inArray, lt, max, or, sql } from "drizzle-orm"
 
 import { bindChunks, runWrite } from "@server/core/pg"
 import { db } from "@server/db"
 import { ccuSamples } from "@server/db/schema/ccu-samples"
 import { displayableGame, games } from "@server/db/schema/games"
+import { SAMPLED_INFO_MAX_AGE_MS } from "@server/pipeline/refresh-policy"
 import { recordStat } from "@server/pipeline/stats"
 import { ROBLOX_AGGREGATE_UNIVERSE_ID } from "@shared/games"
 import { DAY_MS, utcHourStart } from "@shared/time"
@@ -77,6 +67,7 @@ export async function sampleCcuPage(
   hourTs: number,
   cursor: number
 ): Promise<CcuSweepPage> {
+  const freshSince = Date.now() - SAMPLED_INFO_MAX_AGE_MS
   const rows = await db
     .select({
       universeId: games.universeId,
@@ -86,9 +77,11 @@ export async function sampleCcuPage(
     .from(games)
     .where(
       and(
-        isNotNull(games.infoFetchedAt),
         gt(games.universeId, cursor),
-        or(gt(games.playing, 0), gt(games.peakCcu, 0))
+        or(
+          and(gt(games.playing, 0), gte(games.infoFetchedAt, freshSince)),
+          and(eq(games.playing, 0), gt(games.peakCcu, 0))
+        )
       )
     )
     .orderBy(asc(games.universeId))

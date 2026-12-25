@@ -25,7 +25,14 @@ const int8AsNumber = {
 
 const runningOnApiRole = config.serviceRole === "api"
 
+const sslMode = new URL(config.databaseUrl).searchParams.get("sslmode")
+const tlsOptions =
+  sslMode === null || sslMode === "disable"
+    ? {}
+    : { ssl: "verify-full" as const }
+
 const client = postgres(config.databaseUrl, {
+  ...tlsOptions,
   max: config.databasePoolSize,
   idle_timeout: 30,
   connect_timeout: 10,
@@ -46,6 +53,7 @@ export const db = drizzle({ client, casing: "snake_case" })
 
 export async function runMigrations(): Promise<void> {
   const migrationClient = postgres(config.databaseUrl, {
+    ...tlsOptions,
     max: 1,
     connection: {
       application_name: "stockblox-migrate",

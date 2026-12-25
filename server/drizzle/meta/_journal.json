@@ -57,6 +57,13 @@
       "when": 1787994440723,
       "tag": "0007_dapper_dagger",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798179119011,
+      "tag": "0008_published_copy",
+      "breakpoints": true
     }
   ]
 }

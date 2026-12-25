@@ -15,6 +15,7 @@ export const HOT_CCU_THRESHOLD = 100
 export const CCU_WINDOW_MS = 48 * HOUR_MS
 export const PURGE_MIN_MISSING_STREAK = 3
 export const PURGE_MIN_MISSING_AGE_MS = DAY_MS
+export const SAMPLED_INFO_MAX_AGE_MS = 12 * HOUR_MS
 
 const DEFAULT_TIER: RefreshTier = "normal"
 const JITTER_RATIO = 0.1

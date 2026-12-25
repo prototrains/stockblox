@@ -4,7 +4,7 @@ import { Elysia } from "elysia"
 import { clientAddress, enforceRateLimit } from "@server/api/lifecycle"
 import { config } from "@server/config"
 import { TtlCache } from "@server/core/cache"
-import { errorEnvelope, unauthorized } from "@server/core/errors"
+import { unauthorized } from "@server/core/errors"
 import { createLogger } from "@server/core/logger"
 import { MINUTE_MS, SECOND_MS } from "@shared/time"
 
@@ -45,8 +45,8 @@ export async function resolveUsername(userId: string): Promise<string> {
   }
 }
 
-function bearerToken(header: string | undefined): string | null {
-  if (header === undefined || !header.startsWith(BEARER_PREFIX)) return null
+export function bearerToken(header: string | null | undefined): string | null {
+  if (header?.startsWith(BEARER_PREFIX) !== true) return null
   const token = header.slice(BEARER_PREFIX.length).trim()
   return token.length > 0 ? token : null
 }
@@ -65,25 +65,30 @@ async function verifiedUserId(token: string): Promise<string | null> {
   }
 }
 
+export async function requireVerifiedUser(
+  token: string,
+  server: Parameters<typeof clientAddress>[0],
+  request: Request,
+  set: { headers: Record<string, string | number> }
+): Promise<string> {
+  enforceRateLimit(
+    "tokenVerification",
+    clientAddress(server, request),
+    set.headers
+  )
+  const userId = await verifiedUserId(token)
+  if (userId === null) {
+    throw unauthorized("Your session is invalid or has expired.")
+  }
+  return userId
+}
+
 export const authMacro = new Elysia({ name: "auth" }).macro({
   auth: {
-    async resolve({ headers, request, server, set, status }) {
+    async resolve({ headers, request, server, set }) {
       const token = bearerToken(headers["authorization"])
-      if (token === null) {
-        return status(401, errorEnvelope(unauthorized("Sign in to continue.")))
-      }
-      enforceRateLimit(
-        "tokenVerification",
-        clientAddress(server, request),
-        set.headers
-      )
-      const userId = await verifiedUserId(token)
-      if (userId === null) {
-        return status(
-          401,
-          errorEnvelope(unauthorized("Your session is invalid or has expired."))
-        )
-      }
+      if (token === null) throw unauthorized("Sign in to continue.")
+      const userId = await requireVerifiedUser(token, server, request, set)
       enforceRateLimit("user", userId, set.headers)
       return { userId }
     },

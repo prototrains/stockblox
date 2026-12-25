@@ -11,7 +11,7 @@ import { db } from "@server/db"
 import { gameAnnotations } from "@server/db/schema/game-annotations"
 import type { AcquisitionStatus } from "@shared/deals"
 
-const MAX_LIBRARY_ENTRIES = 5000
+const MAX_LIBRARY_ENTRIES = 2000
 
 export interface LibraryEntry {
   universeId: number

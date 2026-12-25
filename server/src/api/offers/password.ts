@@ -1,5 +1,9 @@
+import { runMemoryHeavy } from "@server/core/memory-heavy"
+
 export async function hashOfferPassword(password: string): Promise<string> {
-  return Bun.password.hash(password, { algorithm: "argon2id" })
+  return runMemoryHeavy(() =>
+    Bun.password.hash(password, { algorithm: "argon2id" })
+  )
 }
 
 export async function verifyOfferPassword(
@@ -7,7 +11,9 @@ export async function verifyOfferPassword(
   passwordHash: string
 ): Promise<boolean> {
   try {
-    return await Bun.password.verify(password, passwordHash)
+    return await runMemoryHeavy(() =>
+      Bun.password.verify(password, passwordHash)
+    )
   } catch {
     return false
   }

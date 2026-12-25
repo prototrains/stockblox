@@ -2,12 +2,17 @@
 
 An acquisition-intelligence dashboard for scouting acquirable Roblox
 games. Bun monorepo, three workspaces: `server` (one backend codebase,
-two process entrypoints: the Elysia API at `src/main.ts` and the
-scraping pipeline at `src/pipeline/main.ts`, deployed as separate
-services over one Postgres), `web` (React SPA on Cloudflare Pages), and
+three process entrypoints: the Elysia API at `src/main.ts`, the
+scraping pipeline at `src/pipeline/main.ts` and the publisher at
+`src/publisher/main.ts`), `web` (React SPA on Cloudflare Pages), and
 `shared` (pure domain modules used by both). Per-user Clerk accounts;
 all workspace data is server-stored and keyed by the Clerk `userId`;
 the whole app is behind authentication.
+
+The pipeline collects into its own Postgres on the owner's Mac. The
+publisher runs beside it and copies a trimmed set of games to the
+hosted Postgres every hour. The API serves only the hosted copy, so
+the site stays up when the Mac is off.
 
 Vocabulary:
 
@@ -51,7 +56,7 @@ Vocabulary:
 - UI copy reads like a person wrote it, never like a model. Every
   user-facing string is short, plain, and direct: no filler, no
   cheerful boilerplate (`Oops!`, `Something went wrong`, `Successfully
-saved!`), no exclamation-mark enthusiasm, no narrating what the user
+  saved!`), no exclamation-mark enthusiasm, no narrating what the user
   just did. Match the terse voice already in the app.
 
 ## Working style
@@ -81,6 +86,8 @@ Always `bun run`, never `npx`/`npm`. From the repo root:
 - `bun run dev:server` / `bun run dev:pipeline` / `bun run dev:web`
   (the two backend services are separate processes; both need
   `DATABASE_URL`)
+- `bun run --cwd server start:publisher`: the hourly copy to the hosted
+  database; also needs `HOSTED_DATABASE_URL`
 - `bun run check`: typecheck + lint + format check + knip. Run it
   after any series of changes.
 - `bun run typecheck` / `lint` / `format` / `knip`: the individual
@@ -98,7 +105,8 @@ Always `bun run`, never `npx`/`npm`. From the repo root:
   `schema/` + migrations), `roblox/` (the one outbound Roblox
   gateway), `scores/`, `insights/` (LLM artifacts), `api/` (one
   directory per feature: routes.ts + service.ts; `app.ts` composes
-  them), `pipeline/` (standalone scraper process).
+  them), `pipeline/` (standalone scraper process), `publisher/`
+  (standalone process that copies games to the hosted database).
 - `web/src`: `app/` (providers, query client, router), `routes/`
   (file-based tree; `_authed/` holds the gated pages), `features/`
   (one directory per product surface, each owning its UI and a

@@ -7,9 +7,11 @@ import { SECOND_MS } from "@shared/time"
 const log = createLogger("llm")
 
 const COMPLETION_TIMEOUT_MS = 180 * SECOND_MS
-const MAX_ATTEMPTS = 5
+const MAX_ATTEMPTS = 3
 const RETRY_BACKOFF = { baseMs: SECOND_MS, maxMs: 12 * SECOND_MS }
 const MAX_LOGGED_BODY_CHARS = 200
+const REJECTED_KEY_STATUSES = new Set([401, 403])
+const ESCAPED_NULL = String.raw`\u0000`
 
 const EVENT_DATA_PREFIX = "data:"
 const EVENT_DONE = "[DONE]"
@@ -39,9 +41,15 @@ interface LlmCompletionResult {
   modelId: string
 }
 
+interface FailedAttempt {
+  outcome: "failed"
+  next: "retry" | "next-model" | "stop"
+  message: string
+}
+
 type CompletionAttempt =
   | { outcome: "completed"; result: LlmCompletionResult }
-  | { outcome: "failed"; retryable: boolean; message: string }
+  | FailedAttempt
 
 interface StreamAccumulator {
   content: string
@@ -49,12 +57,18 @@ interface StreamAccumulator {
   modelId: string | null
 }
 
+export const PRIMARY_MODEL = config.llm.models[0] ?? "unknown"
+
+export class LlmError extends Error {
+  override readonly name = "LlmError"
+}
+
 export function isLlmConfigured(): boolean {
   return config.llm.apiKey !== null
 }
 
 export function extractJsonObject(raw: string): unknown {
-  const trimmed = raw.trim()
+  const trimmed = raw.replaceAll(ESCAPED_NULL, "").trim()
   const objectStart = trimmed.indexOf("{")
   const objectEnd = trimmed.lastIndexOf("}")
   if (objectStart === -1 || objectEnd <= objectStart) return null
@@ -65,9 +79,9 @@ export function extractJsonObject(raw: string): unknown {
   }
 }
 
-function completionBody(request: LlmCompletionRequest): string {
+function completionBody(request: LlmCompletionRequest, model: string): string {
   return JSON.stringify({
-    model: config.llm.model,
+    model,
     messages: [
       { role: "system", content: request.systemPrompt },
       { role: "user", content: request.userPrompt },
@@ -77,7 +91,9 @@ function completionBody(request: LlmCompletionRequest): string {
     top_p: 1,
     stream: true,
     stream_options: { include_usage: true },
-    response_format: { type: "json_object" },
+    ...(config.llm.disableThinking && {
+      chat_template_kwargs: { enable_thinking: false },
+    }),
   })
 }
 
@@ -115,7 +131,8 @@ function consumeEventLine(line: string, accumulator: StreamAccumulator): void {
 }
 
 async function readCompletionStream(
-  response: Response
+  response: Response,
+  model: string
 ): Promise<LlmCompletionResult | null> {
   if (response.body === null) return null
   const accumulator: StreamAccumulator = {
@@ -137,16 +154,32 @@ async function readCompletionStream(
   return {
     content: accumulator.content,
     usage: accumulator.usage,
-    modelId: accumulator.modelId ?? config.llm.model,
+    modelId: accumulator.modelId ?? model,
   }
+}
+
+function failedAttempt(
+  message: string,
+  next: FailedAttempt["next"]
+): FailedAttempt {
+  return { outcome: "failed", next, message }
+}
+
+function nextStepAfterStatus(status: number): FailedAttempt["next"] {
+  if (REJECTED_KEY_STATUSES.has(status)) return "stop"
+  return status === 429 || status >= 500 ? "retry" : "next-model"
 }
 
 async function attemptCompletion(
   request: LlmCompletionRequest,
+  model: string,
   apiKey: string,
   signal: AbortSignal
 ): Promise<CompletionAttempt> {
   const startedAt = Date.now()
+  const timeout = AbortSignal.timeout(
+    request.timeoutMs ?? COMPLETION_TIMEOUT_MS
+  )
   try {
     const response = await fetch(`${config.llm.baseUrl}/chat/completions`, {
       method: "POST",
@@ -155,33 +188,26 @@ async function attemptCompletion(
         "content-type": "application/json",
         accept: "text/event-stream",
       },
-      body: completionBody(request),
-      signal: AbortSignal.any([
-        AbortSignal.timeout(request.timeoutMs ?? COMPLETION_TIMEOUT_MS),
-        signal,
-      ]),
+      body: completionBody(request, model),
+      signal: AbortSignal.any([timeout, signal]),
     })
 
     if (!response.ok) {
       const body = await response.text().catch(() => "")
       log.warn("The model provider rejected a completion request", {
+        model,
         status: response.status,
         body: body.slice(0, MAX_LOGGED_BODY_CHARS),
       })
-      return {
-        outcome: "failed",
-        retryable: response.status === 429 || response.status >= 500,
-        message: `The model provider returned an error (${response.status}).`,
-      }
+      return failedAttempt(
+        `The model provider returned an error (${response.status}).`,
+        nextStepAfterStatus(response.status)
+      )
     }
 
-    const result = await readCompletionStream(response)
+    const result = await readCompletionStream(response, model)
     if (result === null) {
-      return {
-        outcome: "failed",
-        retryable: true,
-        message: EMPTY_RESPONSE_MESSAGE,
-      }
+      return failedAttempt(EMPTY_RESPONSE_MESSAGE, "retry")
     }
     log.debug("A completion finished", {
       model: result.modelId,
@@ -190,17 +216,15 @@ async function attemptCompletion(
     })
     return { outcome: "completed", result }
   } catch (error) {
-    if (signal.aborted) {
-      return { outcome: "failed", retryable: false, message: CANCELLED_MESSAGE }
-    }
+    if (signal.aborted) return failedAttempt(CANCELLED_MESSAGE, "stop")
     log.warn("A completion request failed before it produced a response", {
+      model,
       error,
     })
-    return {
-      outcome: "failed",
-      retryable: true,
-      message: TRANSPORT_FAILURE_MESSAGE,
-    }
+    return failedAttempt(
+      TRANSPORT_FAILURE_MESSAGE,
+      timeout.aborted ? "next-model" : "retry"
+    )
   }
 }
 
@@ -210,21 +234,21 @@ export async function completeLlmChat(
 ): Promise<LlmCompletionResult> {
   const apiKey = config.llm.apiKey
   if (apiKey === null) {
-    throw new Error("The model provider is not configured.")
+    throw new LlmError("The model provider is not configured.")
   }
   let lastMessage = UNFINISHED_MESSAGE
 
-  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
-    const attempted = await attemptCompletion(request, apiKey, signal)
-    if (attempted.outcome === "completed") return attempted.result
-    lastMessage = attempted.message
-    if (!attempted.retryable || attempt === MAX_ATTEMPTS) break
-    await delay(backoffDelayMs(attempt, RETRY_BACKOFF), signal)
-    if (signal.aborted) {
-      lastMessage = CANCELLED_MESSAGE
-      break
+  for (const model of config.llm.models) {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      const attempted = await attemptCompletion(request, model, apiKey, signal)
+      if (attempted.outcome === "completed") return attempted.result
+      lastMessage = attempted.message
+      if (attempted.next === "stop") throw new LlmError(lastMessage)
+      if (attempted.next === "next-model" || attempt === MAX_ATTEMPTS) break
+      await delay(backoffDelayMs(attempt, RETRY_BACKOFF), signal)
+      if (signal.aborted) throw new LlmError(CANCELLED_MESSAGE)
     }
   }
 
-  throw new Error(lastMessage)
+  throw new LlmError(lastMessage)
 }

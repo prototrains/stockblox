@@ -2,6 +2,7 @@ import { and, asc, eq, gt, inArray, isNotNull, isNull, lte } from "drizzle-orm"
 
 import { bindChunks, runWrite } from "@server/core/pg"
 import { db } from "@server/db"
+import { gameScoreDetails } from "@server/db/schema/game-score-details"
 import { gameScores } from "@server/db/schema/game-scores"
 import { games } from "@server/db/schema/games"
 import type { ScoreResult } from "@server/scores/engine"
@@ -176,8 +177,40 @@ export async function persistScore(
     computedAt: score.computedAt,
     staleAt: null,
   }
-  await db
-    .insert(gameScores)
-    .values({ universeId, ...values })
-    .onConflictDoUpdate({ target: gameScores.universeId, set: values })
+  const details = { computedAt: score.computedAt, result: score }
+  await db.transaction(async (transaction) => {
+    await transaction
+      .insert(gameScores)
+      .values({ universeId, ...values })
+      .onConflictDoUpdate({ target: gameScores.universeId, set: values })
+    await transaction
+      .insert(gameScoreDetails)
+      .values({ universeId, ...details })
+      .onConflictDoUpdate({
+        target: gameScoreDetails.universeId,
+        set: details,
+      })
+  })
+}
+
+export async function currentScoreDetails(
+  universeId: number
+): Promise<ScoreResult | null> {
+  const rows = await db
+    .select({ result: gameScoreDetails.result })
+    .from(gameScoreDetails)
+    .innerJoin(
+      gameScores,
+      and(
+        eq(gameScores.universeId, gameScoreDetails.universeId),
+        eq(gameScores.computedAt, gameScoreDetails.computedAt)
+      )
+    )
+    .where(
+      and(
+        eq(gameScoreDetails.universeId, universeId),
+        isNull(gameScores.staleAt)
+      )
+    )
+  return rows[0]?.result ?? null
 }

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
 
 import type { BestBuyTier } from "@shared/scores"
-import { VOICE_PROMPTS, type VoiceMessage } from "@shared/voice"
+import { VOICE_LIMITS, VOICE_PROMPTS, type VoiceMessage } from "@shared/voice"
 import { PageShell } from "@web/components/shared/page-shell"
 import { StateView } from "@web/components/shared/state-view"
 import { Button } from "@web/components/ui/button"
@@ -114,10 +114,9 @@ export function VoiceAssistant() {
 
   const turnMutation = useMutation({
     mutationFn: async (input: { audio: Blob | null; text: string | null }) => {
-      const history: VoiceMessage[] = turns.map((turn) => ({
-        role: turn.role,
-        content: turn.content,
-      }))
+      const history: VoiceMessage[] = turns
+        .slice(-VOICE_LIMITS.historyTurns)
+        .map((turn) => ({ role: turn.role, content: turn.content }))
       return sendVoiceTurn({
         audio: input.audio,
         text: input.text,

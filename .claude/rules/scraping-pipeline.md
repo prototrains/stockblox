@@ -1,6 +1,7 @@
 ---
 paths:
   - server/src/pipeline/**
+  - server/src/publisher/**
   - server/src/roblox/**
   - server/src/scores/**
 ---
@@ -61,7 +62,10 @@ workflow feature is "deals" and is unrelated.)
   highest CCU observed that hour: buckets are seeded insert-if-absent
   by the hourly sweep and raised through `recordCcuObservations` (a
   greatest() upsert), so a fresher observation can only ever raise the
-  recorded peak.
+  recorded peak. Hourly and daily samples only take games whose info is
+  fresh (`SAMPLED_INFO_MAX_AGE_MS`), and the daily loop reruns hourly to
+  fill in games that were stale when the day started, so a sleeping
+  machine leaves a gap instead of a flat line.
 - All outbound Roblox traffic goes through `server/src/roblox/`.
   `client.ts` is the one request stack (fetch + retry + schema check)
   and the only builder of Roblox headers, including the authenticated
@@ -86,3 +90,23 @@ workflow feature is "deals" and is unrelated.)
   exactly one window.
 - The authenticated omni-recommendation source needs
   `config.robloSecurity` and is skipped cleanly when it is unset.
+
+# Publisher
+
+- `publisher/run.ts` is one full copy: pick the hosted set, remove what
+  left it, send what changed, thin old history, vacuum. `main.ts` runs
+  it at boot and at ten past every hour.
+- It never writes the user tables on the hosted database. Any game a
+  user has touched there is pinned and never removed.
+- `published_games` (collector side) records what was sent and when. If
+  its set of ids disagrees with the hosted database it is rebuilt from
+  the hosted ids, so a failed or repeated run is always safe.
+- Id lists that grow with user data go into a query through `idSet`
+  (one array parameter), never `inArray`: a bind per id fails past
+  65,534.
+- The hosted database has a hard size limit. Every table the publisher
+  sends needs a retention rule in `publisher/history.ts` or a cap on
+  the hosted set, and an hourly run must stay small enough for the
+  host's monthly traffic allowance.
+- It skips the run when the hosted schema is behind, and waits for the
+  api service to migrate it.

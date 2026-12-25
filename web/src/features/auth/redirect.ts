@@ -13,10 +13,11 @@ export function parseAuthRedirectSearch(
   if (typeof target !== "string" || !target.startsWith("/")) return {}
   try {
     const resolved = new URL(target, window.location.origin)
-    if (resolved.origin !== window.location.origin) return {}
-    return {
-      redirect: `${resolved.pathname}${resolved.search}${resolved.hash}`,
+    const { hash, origin, pathname, search } = resolved
+    if (origin !== window.location.origin || pathname.startsWith("//")) {
+      return {}
     }
+    return { redirect: `${pathname}${search}${hash}` }
   } catch {
     return {}
   }

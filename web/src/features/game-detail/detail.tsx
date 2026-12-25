@@ -35,6 +35,7 @@ import {
   type GameDetail,
 } from "@web/features/game-detail/queries"
 import { PortfolioPanel } from "@web/features/game-detail/portfolio-panel"
+import { QuickReadPanel } from "@web/features/game-detail/quick-read-panel"
 import { AcquisitionScorePanel } from "@web/features/game-detail/score-panel"
 import {
   resolveSnapshotView,
@@ -143,6 +144,7 @@ export function GameDetailView({
                 />
                 <GrowthPanel universeId={liveGame.universeId} />
                 <AcquisitionScorePanel universeId={liveGame.universeId} />
+                <QuickReadPanel game={liveGame} />
                 <PortfolioPanel universeId={liveGame.universeId} />
                 <EstimatedAnalyticsPanel universeId={liveGame.universeId} />
                 <AiAnalysisPanel universeId={liveGame.universeId} />

@@ -1,7 +1,6 @@
 import { and, eq } from "drizzle-orm"
 
 import { getScore } from "@server/api/games/score"
-import { config } from "@server/config"
 import { KeyedJobQueue } from "@server/core/job-queue"
 import { createLogger } from "@server/core/logger"
 import { db } from "@server/db"
@@ -25,6 +24,8 @@ import {
   completeLlmChat,
   extractJsonObject,
   isLlmConfigured,
+  LlmError,
+  PRIMARY_MODEL,
 } from "@server/insights/llm"
 import {
   ANALYSIS_PROMPT_VERSION,
@@ -209,7 +210,7 @@ async function persistGenerating(
       universeId,
       kind,
       generatedAt: startedAtMs,
-      modelId: config.llm.model,
+      modelId: PRIMARY_MODEL,
       promptVersion: INSIGHT_SPECS[kind].promptVersion,
       state: generatingState,
     })
@@ -277,8 +278,7 @@ async function ensureRevenueContent(
 }
 
 function failureMessageFrom(error: unknown): string {
-  const message = error instanceof Error ? error.message.trim() : ""
-  return message.length > 0 ? message : GENERATION_FAILURE_MESSAGE
+  return error instanceof LlmError ? error.message : GENERATION_FAILURE_MESSAGE
 }
 
 async function runGeneration(
@@ -330,7 +330,7 @@ async function runGeneration(
     await persistOutcome(game.universeId, kind, startedAtMs, {
       status: "error",
       message: failureMessageFrom(error),
-      modelId: config.llm.model,
+      modelId: PRIMARY_MODEL,
     })
   }
 }

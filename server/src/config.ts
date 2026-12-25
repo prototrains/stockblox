@@ -6,7 +6,7 @@ const LOG_LEVELS = ["debug", "info", "warn", "error"] as const
 
 export type LogLevel = (typeof LOG_LEVELS)[number]
 
-const SERVICE_ROLES = ["api", "pipeline"] as const
+const SERVICE_ROLES = ["api", "pipeline", "publisher"] as const
 
 const SERVER_ROOT = path.resolve(import.meta.dir, "..")
 
@@ -118,6 +118,32 @@ function readClerkSecretKey(): string {
   return key
 }
 
+function readHostedDatabaseUrl(): URL | null {
+  const raw = envValue("HOSTED_DATABASE_URL")
+  if (raw === null) return null
+  let parsed: URL
+  try {
+    parsed = new URL(raw)
+  } catch {
+    throw new Error("HOSTED_DATABASE_URL must be a valid postgres:// URL")
+  }
+  if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
+    throw new Error("HOSTED_DATABASE_URL must be a postgres:// URL")
+  }
+  return parsed
+}
+
+function readModels(): readonly string[] {
+  const models = (envValue("YUNWU_MODEL") ?? "claude-opus-5")
+    .split(",")
+    .map((model) => model.trim())
+    .filter((model) => model.length > 0)
+  if (models.length === 0) {
+    throw new Error("YUNWU_MODEL must name at least one model")
+  }
+  return models
+}
+
 interface ObjectStoreConfig {
   endpoint: string
   accessKeyId: string
@@ -166,9 +192,15 @@ const RATE_LIMIT_BUDGETS = {
   ip: { capacity: 300, refillPerSecond: 5 },
   tokenVerification: { capacity: 200, refillPerSecond: 4 },
   user: { capacity: 150, refillPerSecond: 2.5 },
-  insightsGeneration: { capacity: 500, refillPerSecond: 10 },
-  contactRefresh: { capacity: 500, refillPerSecond: 10 },
-  offerUnlock: { capacity: 500, refillPerSecond: 10 },
+  upload: { capacity: 4, refillPerSecond: 0.05 },
+  uploadSitewide: { capacity: 12, refillPerSecond: 0.5 },
+  insightsGeneration: { capacity: 12, refillPerSecond: 0.0005 },
+  insightsGenerationSitewide: { capacity: 60, refillPerSecond: 0.003 },
+  voiceTurn: { capacity: 60, refillPerSecond: 0.001 },
+  voiceTurnSitewide: { capacity: 200, refillPerSecond: 0.005 },
+  contactRefresh: { capacity: 8, refillPerSecond: 0.05 },
+  offerUnlock: { capacity: 6, refillPerSecond: 0.02 },
+  offerUnlockPerOffer: { capacity: 40, refillPerSecond: 0.02 },
 } as const satisfies Record<string, TokenBucketConfig>
 
 const clientOrigin = parseHttpUrl(
@@ -182,6 +214,11 @@ export const config = {
   clientOrigin,
   databaseUrl: readDatabaseUrl(),
   databasePoolSize: envInteger("DB_POOL_SIZE", 10, 1),
+  hostedDatabaseUrl: readHostedDatabaseUrl(),
+  discovery: {
+    gameCeiling: envInteger("DISCOVERY_GAME_CEILING", 64_000, 0),
+    broadGameCeiling: envInteger("BROAD_DISCOVERY_GAME_CEILING", 30_000, 0),
+  },
   robloSecurity: envValue("ROBLOSECURITY"),
   objectStore: readObjectStore(),
   logLevel: envChoice("LOG_LEVEL", LOG_LEVELS, "info"),
@@ -211,6 +248,7 @@ export const config = {
       "YUNWU_API_BASE_URL",
       envValue("YUNWU_API_BASE_URL") ?? "https://yunwu.ai/v1"
     ),
-    model: envValue("YUNWU_MODEL") ?? "claude-opus-5",
+    models: readModels(),
+    disableThinking: envBoolean("YUNWU_DISABLE_THINKING", false),
   },
 } as const

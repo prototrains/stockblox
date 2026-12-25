@@ -1,6 +1,7 @@
 import { Elysia, t } from "elysia"
 
 import { authMacro } from "@server/api/auth"
+import { enforceSharedRateLimit } from "@server/api/lifecycle"
 import { literalUnion } from "@server/api/validation"
 import { isRecord } from "@server/core/guards"
 import { answerVoiceTurn } from "@server/voice/agent"
@@ -11,9 +12,8 @@ import {
   transcriptionEnabled,
 } from "@server/voice/speech"
 import { BEST_BUY_TIERS } from "@shared/scores"
-import type { VoiceMessage } from "@shared/voice"
+import { VOICE_LIMITS, type VoiceMessage } from "@shared/voice"
 
-const MAX_SPOKEN_CHARS = 600
 const TURN_TIMEOUT_MS = 120_000
 
 const askBody = t.Object({
@@ -22,10 +22,10 @@ const askBody = t.Object({
   history: t.Optional(t.String({ maxLength: 8000 })),
 })
 
-const transcribeBody = t.Object({ audio: t.File() })
+const transcribeBody = t.Object({ audio: t.File({ maxSize: "4m" }) })
 
 const speakBody = t.Object({
-  text: t.String({ minLength: 1, maxLength: MAX_SPOKEN_CHARS }),
+  text: t.String({ minLength: 1, maxLength: VOICE_LIMITS.spokenLength }),
 })
 
 function parseHistory(raw: string | undefined): VoiceMessage[] {
@@ -79,18 +79,24 @@ export const voiceRoutes = new Elysia({ name: "voice", prefix: "/api/voice" })
   )
   .post(
     "/ask",
-    ({ body, userId }) =>
-      runTurn(userId, body.text.trim(), body.history, body.tier),
+    ({ body, set, userId }) => {
+      enforceSharedRateLimit("voiceTurn", userId, set.headers)
+      return runTurn(userId, body.text.trim(), body.history, body.tier)
+    },
     { auth: true, body: askBody }
   )
   .post(
     "/transcribe",
-    async ({ body }) => ({ text: await transcribeAudio(body.audio) }),
+    async ({ body, set, userId }) => {
+      enforceSharedRateLimit("voiceTurn", userId, set.headers)
+      return { text: await transcribeAudio(body.audio) }
+    },
     { auth: true, body: transcribeBody, type: "multipart/form-data" }
   )
   .post(
     "/speak",
-    async ({ body, set }) => {
+    async ({ body, set, userId }) => {
+      enforceSharedRateLimit("voiceTurn", userId, set.headers)
       const audio = await synthesizeSpeech(body.text)
       set.headers["content-type"] = "audio/mpeg"
       return new Response(audio)

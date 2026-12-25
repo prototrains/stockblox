@@ -12,8 +12,8 @@ const avatarUserParam = t.Object({
 
 const avatarUploadBody = t.Object({
   avatar: t.File({
-    maxSize: "10m",
-    error: "The avatar image must be under 10 MB.",
+    maxSize: "5m",
+    error: "The avatar image must be under 5 MB.",
   }),
 })
 

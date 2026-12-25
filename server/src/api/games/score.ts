@@ -7,7 +7,7 @@ import { ccuSamples } from "@server/db/schema/ccu-samples"
 import type { games } from "@server/db/schema/games"
 import { gameScores } from "@server/db/schema/game-scores"
 import { computeScore, type ScoreResult } from "@server/scores/engine"
-import { persistScore } from "@server/scores/store"
+import { currentScoreDetails, persistScore } from "@server/scores/store"
 import { HOUR_MS } from "@shared/time"
 
 const SCORE_CACHE_TTL_MS = HOUR_MS
@@ -61,6 +61,8 @@ async function hasScoreRow(universeId: number): Promise<boolean> {
 
 export async function getScore(universeId: number): Promise<ScoreResult> {
   const game = await requireGameRow(universeId)
+  const stored = await currentScoreDetails(universeId)
+  if (stored !== null) return stored
   const inputKey = scoreInputKey(game, await latestCcuHourTs(universeId))
   const cached = scoreCache.get(universeId)
   if (cached?.inputKey === inputKey) return cached.result

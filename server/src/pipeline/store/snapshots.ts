@@ -9,6 +9,7 @@ import {
   gameImageArchives,
   gameUpdateEvents,
 } from "@server/db/schema/game-history"
+import { SAMPLED_INFO_MAX_AGE_MS } from "@server/pipeline/refresh-policy"
 import { DAY_MS } from "@shared/time"
 
 const DAILY_RETENTION_MS = 365 * DAY_MS
@@ -30,7 +31,7 @@ export async function snapshotAllGamesDaily(dayTs: number): Promise<number> {
         game_pass_count, developer_product_count, creator_id, creator_name,
         creator_type, creator_verified, updated_at
       from games
-      where info_fetched_at is not null
+      where info_fetched_at >= ${Date.now() - SAMPLED_INFO_MAX_AGE_MS}
       on conflict do nothing`)
   )
 }

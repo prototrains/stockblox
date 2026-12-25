@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm"
 
 import { assertGameExists, requireGameRow } from "@server/api/games/service"
+import { enforceSharedRateLimit } from "@server/api/lifecycle"
 import { badRequest } from "@server/core/errors"
 import { db } from "@server/db"
 import { insightRequests } from "@server/db/schema/insight-requests"
@@ -67,7 +68,8 @@ export async function generateInsight<Kind extends InsightKind>(
   userId: string,
   universeId: number,
   kind: Kind,
-  force: boolean
+  force: boolean,
+  headers: Record<string, string | number>
 ): Promise<ArtifactPayload<InsightContentByKind[Kind]>> {
   if (!isLlmConfigured()) {
     throw badRequest(
@@ -87,6 +89,7 @@ export async function generateInsight<Kind extends InsightKind>(
     },
     now
   )
+  enforceSharedRateLimit("insightsGeneration", userId, headers)
   await recordRequest(userId, universeId, kind, now)
 
   return {

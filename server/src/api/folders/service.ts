@@ -12,6 +12,7 @@ import { folderItems, folders } from "@server/db/schema/folders"
 
 const MAX_FOLDERS_PER_USER = 100
 const MAX_FOLDER_ITEMS = 1000
+const MAX_FOLDER_ITEMS_PER_USER = 2000
 
 type FolderRow = typeof folders.$inferSelect
 
@@ -211,6 +212,16 @@ export async function addToFolder(
     throw new AppError(
       "LIMIT_REACHED",
       `A folder can hold at most ${MAX_FOLDER_ITEMS} games.`
+    )
+  }
+  const totalItems = await db.$count(
+    folderItems,
+    eq(folderItems.userId, userId)
+  )
+  if (totalItems >= MAX_FOLDER_ITEMS_PER_USER) {
+    throw new AppError(
+      "LIMIT_REACHED",
+      `Your folders can hold at most ${MAX_FOLDER_ITEMS_PER_USER} games in total.`
     )
   }
   const added = await runWrite(

@@ -24,10 +24,25 @@ import {
   type DayRange,
 } from "@web/features/game-detail/ranges"
 import { formatCompact } from "@web/lib/format"
+import { useNow } from "@web/lib/hooks/use-now"
 
 type CcuView = "area" | "candles"
 
-const AREA_GAP_MS = 1.5 * HOUR_MS
+const HOURLY_GAP_MS = 1.5 * HOUR_MS
+const HOURLY_POINTS_FLOOR = 6
+
+const CONDENSED_GAP_MS = {
+  "24h": 12 * HOUR_MS,
+  "7d": 12 * HOUR_MS,
+  "30d": 2 * DAY_MS,
+} satisfies Record<CcuRange, number>
+
+const LIVE_WINDOW_MS = 2 * DAY_MS
+
+function areaGapMs(range: CcuRange, pointCount: number): number {
+  if (range === "24h" && pointCount > HOURLY_POINTS_FLOOR) return HOURLY_GAP_MS
+  return CONDENSED_GAP_MS[range]
+}
 
 const CCU_VIEW_OPTIONS: readonly { value: CcuView; label: string }[] = [
   { value: "area", label: "Area" },
@@ -49,14 +64,21 @@ interface CcuPanelProps {
 export function CcuPanel({ game, range, onRangeChange }: CcuPanelProps) {
   const [view, setView] = useState<CcuView>("area")
   const [candleRange, setCandleRange] = useState<DayRange>("30d")
+  const now = useNow()
+  const isCurrent = now - (game.lastRefreshedAt ?? 0) < LIVE_WINDOW_MS
 
   return (
     <Card className="gap-0 p-5">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h2 className="text-lg font-semibold select-none">CCU</h2>
-        <CcuHeadline label="Live" value={game.playing} />
+        <CcuHeadline
+          label={isCurrent ? "Live" : "Last seen"}
+          value={game.playing}
+        />
         <CcuHeadline label="Peak" value={game.peakCcu} />
-        <CcuHeadline label="Avg" value={game.ccuStats.average} />
+        {game.ccuStats.average !== null && (
+          <CcuHeadline label="48h avg" value={game.ccuStats.average} />
+        )}
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
           <SegmentedControl
             ariaLabel="CCU chart style"
@@ -123,8 +145,8 @@ function CcuAreaSection({
         when: (data) => data.points.length < 2,
         view: (
           <ChartEmpty className="h-75">
-            Not enough CCU history yet. Each point is the highest CCU seen in
-            that hour.
+            Not enough CCU history. Games under about 20 players don't get a
+            chart.
           </ChartEmpty>
         ),
       }}
@@ -149,7 +171,7 @@ function CcuAreaSection({
             ]}
             startMs={startMs}
             endMs={endMs}
-            gapMs={AREA_GAP_MS}
+            gapMs={areaGapMs(range, points.length)}
             zeroBased
             granularity="hour"
             summary={`Concurrent players over the last ${range}: peak ${formatCompact(peak)}, average ${formatCompact(average)}, low ${formatCompact(low)}.`}

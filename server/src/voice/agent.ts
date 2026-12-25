@@ -1,8 +1,12 @@
 import { listBestBuys } from "@server/api/games/best-buys"
 import { isRecord, readString } from "@server/core/guards"
-import { completeLlmChat } from "@server/insights/llm"
+import { completeLlmChat, extractJsonObject } from "@server/insights/llm"
 import type { BestBuyTier } from "@shared/scores"
-import type { VoiceAction, VoiceMessage } from "@shared/voice"
+import {
+  VOICE_LIMITS,
+  type VoiceAction,
+  type VoiceMessage,
+} from "@shared/voice"
 
 const BRIEFING_SIZE = 8
 const REPLY_MAX_TOKENS = 1600
@@ -26,7 +30,6 @@ function salvageReply(raw: string): string {
     .replaceAll(String.raw`\\`, "\\")
     .trim()
 }
-const HISTORY_LIMIT = 6
 
 const SYSTEM_PROMPT = `You are the StockBlox voice assistant, speaking aloud to a Roblox studio owner or investor who has a couple of minutes on their phone.
 
@@ -126,7 +129,7 @@ export async function answerVoiceTurn(
   signal: AbortSignal
 ): Promise<VoiceTurnResult> {
   const briefing = await buildBriefing(userId, tier)
-  const recent = history.slice(-HISTORY_LIMIT)
+  const recent = history.slice(-VOICE_LIMITS.historyTurns)
   const conversation = recent
     .map((message) => `${message.role}: ${message.content}`)
     .join("\n")
@@ -137,6 +140,7 @@ export async function answerVoiceTurn(
       ? `<conversation_so_far>\n${conversation}\n</conversation_so_far>`
       : "",
     `<caller_said>${question}</caller_said>`,
+    "Reply with only the JSON object, including the action field.",
   ]
     .filter((section) => section.length > 0)
     .join("\n\n")
@@ -152,12 +156,7 @@ export async function answerVoiceTurn(
     signal
   )
 
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(completion.content)
-  } catch {
-    parsed = null
-  }
+  const parsed = extractJsonObject(completion.content)
   if (!isRecord(parsed)) {
     return {
       reply: clampReply(salvageReply(completion.content)),

@@ -56,7 +56,9 @@ paths:
   `UNIVERSE_SCOPED_TABLES` (`db/schema/universe-scoped.ts`), the
   checked purge-cascade list, and must be reachable by `universe_id`
   through an index: either the primary key leads with it or the table
-  carries a `<table>_universe_idx`.
+  carries a `<table>_universe_idx`. The one exception is
+  `published_games`, the publisher's record of what it sent: a purged
+  game must stay in it until the publisher has removed the hosted copy.
 - Append-only sample and history tables: the primary key
   `(entity, time)` serves every read, including `order by time desc`
   (Postgres scans a btree backward for free), so never add a second

@@ -13,6 +13,7 @@
     "dev:pipeline": "SERVICE_ROLE=pipeline bun --env-file=../.env --watch src/pipeline/main.ts",
     "start": "bun --env-file=../.env src/main.ts",
     "start:pipeline": "SERVICE_ROLE=pipeline bun --env-file=../.env src/pipeline/main.ts",
+    "start:publisher": "SERVICE_ROLE=publisher bun --env-file=../.env src/publisher/main.ts",
     "typecheck": "tsc --build",
     "db:generate": "bun --env-file=../.env --bun drizzle-kit generate",
     "db:studio": "bun --env-file=../.env --bun drizzle-kit studio"

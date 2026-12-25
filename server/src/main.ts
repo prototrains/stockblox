@@ -1,10 +1,9 @@
 import { app } from "@server/api/app"
+import { MAX_REQUEST_BODY_BYTES } from "@server/api/request-guard"
 import { config } from "@server/config"
 import { closeLogger, createLogger, logFatalSync } from "@server/core/logger"
 import { closeDatabase, runMigrations } from "@server/db"
 import { bindRobloxShutdownSignal } from "@server/roblox/client"
-
-const MAX_REQUEST_BODY_BYTES = 12 * 1024 * 1024
 
 const log = createLogger("server")
 

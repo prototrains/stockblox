@@ -25,13 +25,7 @@ import {
 } from "@server/pipeline/store/snapshots"
 import type { LoopContext } from "@server/pipeline/supervisor"
 import { getGroupProfile, getUniverseBadges } from "@server/roblox/endpoints"
-import {
-  DAY_MS,
-  HOUR_MS,
-  MINUTE_MS,
-  utcDayStart,
-  utcHourStart,
-} from "@shared/time"
+import { HOUR_MS, MINUTE_MS, utcDayStart, utcHourStart } from "@shared/time"
 
 const log = createLogger("sampler")
 
@@ -85,9 +79,9 @@ export async function runDailySnapshotLoop(
 ): Promise<void> {
   while (!context.signal.aborted) {
     context.markProgress()
-    const dayTs = utcDayStart(Date.now())
+    const hourTs = utcHourStart(Date.now())
     try {
-      const snapshotted = await snapshotAllGamesDaily(dayTs)
+      const snapshotted = await snapshotAllGamesDaily(utcDayStart(hourTs))
       const prunedDaily = await pruneDailySnapshots()
       const prunedUpdateEvents = await pruneUpdateEvents()
       const prunedDescriptions = await pruneDescriptionSnapshots()
@@ -102,7 +96,7 @@ export async function runDailySnapshotLoop(
     } catch (error) {
       log.warn("Daily snapshot failed to complete", { error })
     }
-    await delay(dayTs + DAY_MS - Date.now(), context.signal)
+    await delay(hourTs + HOUR_MS - Date.now(), context.signal)
   }
 }
 

@@ -15,6 +15,10 @@ export function bindChunks<Item>(items: readonly Item[]): Item[][] {
   return chunks
 }
 
+export function idSet(ids: readonly number[]): SQL {
+  return sql`(select unnest(${`{${ids.join(",")}}`}::bigint[]))`
+}
+
 export async function runWrite(
   statement: PromiseLike<{ count: number }>
 ): Promise<number> {

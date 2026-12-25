@@ -67,7 +67,20 @@ paths:
   buckets at the top of their handlers. All emit `X-RateLimit-*`
   headers (CORS exposure list: `EXPOSED_RESPONSE_HEADERS`) and throw
   `RATE_LIMITED` with `retryAfterSeconds` details. `httpLifecycle`
-  owns the periodic bucket sweep; `main.ts` does not wire it.
+  owns the periodic bucket sweep; `main.ts` does not wire it. Routes
+  that spend money or shared quota (insights, voice) use
+  `enforceSharedRateLimit`, which adds one sitewide bucket on top of
+  the per-user one, so many accounts cannot drain the budget together.
+- The client address behind the proxy is `cf-connecting-ip`, read only
+  when `config.trustProxy` is set. Never read `x-forwarded-for`: the
+  caller can prepend anything to it.
+- `api/request-guard.ts` runs before any body is parsed: a write
+  without a bearer token is a 401, a body over 64 KB is a 400, and the
+  two upload routes (listed in `UPLOAD_LIMIT_BYTES`) need a verified
+  token and spend the `upload` bucket before the body is read. A new
+  upload route must be added to that table. Work that needs a lot of
+  memory (image decode, password hashing) goes through
+  `runMemoryHeavy`, one task at a time.
 - User-scoped routes live under `/api/me` and key all data by the
   Clerk `userId` string (no local users table). User-scoped surrogate
   keys are per-user composite primary keys `(userId, id)`, so a row

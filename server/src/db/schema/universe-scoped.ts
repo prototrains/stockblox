@@ -12,6 +12,7 @@ import {
   gameImageArchives,
   gameUpdateEvents,
 } from "@server/db/schema/game-history"
+import { gameScoreDetails } from "@server/db/schema/game-score-details"
 import { gameScores } from "@server/db/schema/game-scores"
 import { games } from "@server/db/schema/games"
 import { insightArtifacts } from "@server/db/schema/insight-artifacts"
@@ -32,6 +33,7 @@ export const UNIVERSE_SCOPED_TABLES: readonly UniverseScopedTable[] = [
   insightArtifacts,
   insightRequests,
   contactLookups,
+  gameScoreDetails,
   gameScores,
   games,
   discoveredIds,

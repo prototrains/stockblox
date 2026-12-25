@@ -2,7 +2,6 @@ import { Elysia, t } from "elysia"
 
 import { authMacro } from "@server/api/auth"
 import { generateInsight, readInsight } from "@server/api/insights/service"
-import { enforceRateLimit } from "@server/api/lifecycle"
 import { universeIdParam } from "@server/api/validation"
 
 const generateBody = t.Object({ force: t.Optional(t.Boolean()) })
@@ -19,15 +18,14 @@ export const insightsRoutes = new Elysia({
   )
   .post(
     "/:universeId/ai/generate",
-    ({ body, params, set, userId }) => {
-      enforceRateLimit("insightsGeneration", userId, set.headers)
-      return generateInsight(
+    ({ body, params, set, userId }) =>
+      generateInsight(
         userId,
         params.universeId,
         "analysis",
-        body.force ?? false
-      )
-    },
+        body.force ?? false,
+        set.headers
+      ),
     { auth: true, params: universeIdParam, body: generateBody }
   )
   .get(
@@ -37,14 +35,13 @@ export const insightsRoutes = new Elysia({
   )
   .post(
     "/:universeId/revenue/generate",
-    ({ body, params, set, userId }) => {
-      enforceRateLimit("insightsGeneration", userId, set.headers)
-      return generateInsight(
+    ({ body, params, set, userId }) =>
+      generateInsight(
         userId,
         params.universeId,
         "revenue",
-        body.force ?? false
-      )
-    },
+        body.force ?? false,
+        set.headers
+      ),
     { auth: true, params: universeIdParam, body: generateBody }
   )

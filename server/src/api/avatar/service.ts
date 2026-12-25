@@ -2,12 +2,13 @@ import { eq } from "drizzle-orm"
 
 import { badRequest, notFound } from "@server/core/errors"
 import { createLogger } from "@server/core/logger"
+import { runMemoryHeavy } from "@server/core/memory-heavy"
 import { db } from "@server/db"
 import { userAvatars } from "@server/db/schema/user-avatars"
 
 const AVATAR_DIMENSION = 96
 const WEBP_QUALITY = 82
-const MAX_DECODED_PIXELS = 50_000_000
+const MAX_DECODED_PIXELS = 25_000_000
 
 const log = createLogger("avatar")
 
@@ -19,10 +20,12 @@ interface StoredAvatar {
 export async function storeAvatar(userId: string, file: File): Promise<number> {
   let webpBytes: Uint8Array
   try {
-    webpBytes = await new Bun.Image(file, { maxPixels: MAX_DECODED_PIXELS })
-      .resize(AVATAR_DIMENSION, AVATAR_DIMENSION, { fit: "inside" })
-      .webp({ quality: WEBP_QUALITY })
-      .bytes()
+    webpBytes = await runMemoryHeavy(() =>
+      new Bun.Image(file, { maxPixels: MAX_DECODED_PIXELS })
+        .resize(AVATAR_DIMENSION, AVATAR_DIMENSION, { fit: "inside" })
+        .webp({ quality: WEBP_QUALITY })
+        .bytes()
+    )
   } catch (error) {
     log.warn("Could not decode the uploaded avatar image", {
       userId,
@@ -30,7 +33,7 @@ export async function storeAvatar(userId: string, file: File): Promise<number> {
       fileSize: file.size,
       error,
     })
-    throw badRequest("The uploaded file is not a valid image.")
+    throw badRequest("That image could not be read. Try a smaller one.")
   }
   const avatarData = Buffer.from(webpBytes)
   const updatedAt = Date.now()

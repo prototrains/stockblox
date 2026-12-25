@@ -11,6 +11,7 @@ import { DAY_MS, HOUR_MS, MINUTE_MS } from "@shared/time"
 
 const SPARKLINE_WINDOW_MS = 48 * HOUR_MS
 const CCU_STATS_WINDOW_MS = 30 * DAY_MS
+const MIN_HOURLY_SAMPLES = 24
 const GENRES_CACHE_KEY = "genres"
 const GLOBAL_AGGREGATES_CACHE_KEY = "global"
 const ROBLOX_LAUNCHED_AT_MS = Date.UTC(2006, 8, 1)
@@ -69,7 +70,7 @@ type DetailFields = Pick<
 
 interface CcuStats {
   peak: number
-  average: number
+  average: number | null
   low: number
   samples: number
 }
@@ -362,24 +363,26 @@ async function ccuAggregateFor(universeId: number): Promise<CcuAggregate> {
     )
     .orderBy(asc(ccuSamples.hourTs))
   if (rows.length === 0) {
-    return { spark: [], stats: { peak: 0, average: 0, low: 0, samples: 0 } }
+    return {
+      spark: [],
+      stats: { peak: 0, average: null, low: 0, samples: 0 },
+    }
   }
   const sparkWindowStart = now - SPARKLINE_WINDOW_MS
   const spark: number[] = []
   let peak = 0
   let low = Number.POSITIVE_INFINITY
-  let total = 0
   for (const row of rows) {
     if (row.peakCcu > peak) peak = row.peakCcu
     if (row.peakCcu < low) low = row.peakCcu
-    total += row.peakCcu
     if (row.hourTs >= sparkWindowStart) spark.push(row.peakCcu)
   }
   return {
     spark,
     stats: {
       peak,
-      average: Math.round(total / rows.length),
+      average:
+        spark.length < MIN_HOURLY_SAMPLES ? null : Math.round(meanOf(spark)),
       low,
       samples: rows.length,
     },

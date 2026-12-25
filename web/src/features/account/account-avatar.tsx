@@ -10,7 +10,7 @@ import { apiErrorMessage } from "@web/lib/api/errors"
 import { Icons } from "@web/lib/icons"
 import { cn } from "@web/lib/utils"
 
-const MAX_AVATAR_MEGABYTES = 10
+const MAX_AVATAR_MEGABYTES = 5
 const MAX_AVATAR_BYTES = MAX_AVATAR_MEGABYTES * 1024 * 1024
 
 export function AccountAvatar({ userId }: { userId: string }) {

@@ -12,6 +12,7 @@ import { libraryRoutes } from "@server/api/library/routes"
 import { EXPOSED_RESPONSE_HEADERS, httpLifecycle } from "@server/api/lifecycle"
 import { myOffersRoutes, offerRoomRoutes } from "@server/api/offers/routes"
 import { presetsRoutes } from "@server/api/presets/routes"
+import { requestGuard } from "@server/api/request-guard"
 import { voiceRoutes } from "@server/api/voice/routes"
 import { config } from "@server/config"
 
@@ -26,6 +27,7 @@ export const app = new Elysia()
     })
   )
   .use(httpLifecycle)
+  .use(requestGuard)
   .get("/health", () => ({
     status: "ok" as const,
     uptimeSeconds: Math.round(process.uptime()),

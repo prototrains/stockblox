@@ -1,3 +1,4 @@
+import { config } from "@server/config"
 import { delay } from "@server/core/delay"
 import { createLogger } from "@server/core/logger"
 import {
@@ -40,8 +41,6 @@ const log = createLogger("scheduler")
 
 const EMPTY_FRONTIER_DELAY_MS = SECOND_MS
 const FRONTIER_YIELD_MS = 25
-const DISCOVERY_GAME_CEILING = 64_000
-const BROAD_DISCOVERY_GAME_CEILING = 30_000
 const BROAD_FRONTIER_KINDS = new Set<FrontierKind>([
   "autocomplete",
   "group-games",
@@ -172,8 +171,8 @@ async function discoveryCeilingReached(kind: FrontierKind): Promise<boolean> {
     ceilingCheckedAt = now
   }
   const ceiling = BROAD_FRONTIER_KINDS.has(kind)
-    ? BROAD_DISCOVERY_GAME_CEILING
-    : DISCOVERY_GAME_CEILING
+    ? config.discovery.broadGameCeiling
+    : config.discovery.gameCeiling
   return indexedGameCount >= ceiling
 }
 

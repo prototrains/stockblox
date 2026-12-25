@@ -1,7 +1,6 @@
+import { VOICE_LIMITS } from "@shared/voice"
 import type { AnalysisContent } from "@web/features/game-detail/queries"
 import { formatUsd } from "@web/lib/format"
-
-const MAX_SPOKEN_CHARS = 900
 
 function firstOf(items: readonly string[]): string | null {
   const entry = items.find((item) => item.trim().length > 0)
@@ -63,8 +62,8 @@ export function spokenDeepDive(
   sentences.push("Want me to save it to your watchlist?")
 
   const spoken = sentences.join(" ").replaceAll(/\s+/g, " ").trim()
-  if (spoken.length <= MAX_SPOKEN_CHARS) return spoken
-  const cut = spoken.slice(0, MAX_SPOKEN_CHARS)
+  if (spoken.length <= VOICE_LIMITS.spokenLength) return spoken
+  const cut = spoken.slice(0, VOICE_LIMITS.spokenLength - 3)
   const lastStop = cut.lastIndexOf(". ")
   return lastStop > 0 ? cut.slice(0, lastStop + 1) : `${cut.trimEnd()}...`
 }

@@ -22,13 +22,13 @@ import {
   DAY_RANGE_OPTIONS,
   type DayRange,
 } from "@web/features/game-detail/ranges"
-import { formatCompact } from "@web/lib/format"
+import { formatCompact, formatCount } from "@web/lib/format"
 
 type GrowthMetric = "visits" | "favorites" | "votes"
 type GrowthView = "total" | "daily"
 
-const MAX_SNAPSHOT_GAP_DAYS = 3
-const LINE_BREAK_MS = 2 * DAY_MS
+const MAX_SNAPSHOT_GAP_DAYS = 8
+const LINE_BREAK_MS = MAX_SNAPSHOT_GAP_DAYS * DAY_MS
 
 interface MetricDefinition {
   label: string
@@ -144,24 +144,32 @@ function totalSeries(
   return points.map((point) => ({ ts: point.dayTs, value: read(point) }))
 }
 
-function hourlyVisitsTotalSeries(
-  points: readonly HourlyVisitsPoint[]
+function visitsTotalSeries(
+  points: readonly DailySeriesPoint[],
+  hourlyVisits: readonly HourlyVisitsPoint[]
 ): TimePoint[] {
-  return points.map((point) => ({ ts: point.hourTs, value: point.visits }))
+  const firstHourTs = hourlyVisits[0]?.hourTs ?? 0
+  return [
+    ...points
+      .filter((point) => point.dayTs < firstHourTs)
+      .map((point) => ({ ts: point.dayTs, value: point.visits })),
+    ...hourlyVisits.map((point) => ({
+      ts: point.hourTs,
+      value: point.visits,
+    })),
+  ]
 }
 
-function hourlyVisitsRateSeries(
-  points: readonly HourlyVisitsPoint[]
-): TimePoint[] {
+function visitsRateSeries(totals: readonly TimePoint[]): TimePoint[] {
   const series: TimePoint[] = []
-  for (const [index, current] of points.entries()) {
-    const previous = points[index - 1]
+  for (const [index, current] of totals.entries()) {
+    const previous = totals[index - 1]
     if (previous === undefined) continue
-    const gapDays = (current.hourTs - previous.hourTs) / DAY_MS
+    const gapDays = (current.ts - previous.ts) / DAY_MS
     if (gapDays <= 0 || gapDays > MAX_SNAPSHOT_GAP_DAYS) continue
-    const delta = current.visits - previous.visits
+    const delta = current.value - previous.value
     if (delta < 0) continue
-    series.push({ ts: current.hourTs, value: delta / gapDays })
+    series.push({ ts: current.ts, value: delta / gapDays })
   }
   return series
 }
@@ -192,6 +200,15 @@ interface SummaryRow {
 }
 
 const MIN_COVERED_DAYS_HOURLY = 1 / 24
+const FULL_RANGE_RATIO = 0.9
+
+function coveredSpan(coveredDays: number, range: DayRange): string {
+  if (coveredDays >= DAY_RANGE_DAYS[range] * FULL_RANGE_RATIO) return range
+  if (coveredDays < 1) {
+    return formatCount(Math.max(1, Math.round(coveredDays * 24)), "hour")
+  }
+  return formatCount(Math.round(coveredDays), "day")
+}
 
 interface SummaryRowInput {
   label: string
@@ -213,6 +230,7 @@ function summaryRowFor({
   range,
 }: SummaryRowInput): SummaryRow {
   const change = to - from
+  const span = coveredSpan(coveredDays, range)
   return {
     label,
     color,
@@ -222,8 +240,8 @@ function summaryRowFor({
         : `${formatCompact(Math.round(change / coveredDays))}/day`,
     detail:
       view === "total"
-        ? `${change >= 0 ? "+" : ""}${formatCompact(change)} in ${range}`
-        : `average in ${range}`,
+        ? `${change >= 0 ? "+" : ""}${formatCompact(change)} in ${span}`
+        : `average in ${span}`,
   }
 }
 
@@ -248,19 +266,20 @@ function GrowthChart({
     : (points.at(-1)?.dayTs ?? 0)
   const windowStart = latestTs - DAY_RANGE_DAYS[range] * DAY_MS
   const windowPoints = points.filter((point) => point.dayTs >= windowStart)
-  const windowHourly = hourlyVisits.filter(
-    (point) => point.hourTs >= windowStart
-  )
+  const visitTotals = visitsTotalSeries(points, hourlyVisits)
+  const windowVisits = visitTotals.filter((point) => point.ts >= windowStart)
   const definitions = METRIC_DEFINITIONS[metric]
   const series: TimeSeriesEntry[] = useHourlyVisits
     ? [
         {
           label: "Visits",
           color: "var(--color-info)",
-          points: (view === "total"
-            ? hourlyVisitsTotalSeries(hourlyVisits)
-            : hourlyVisitsRateSeries(hourlyVisits)
-          ).filter((point) => point.ts >= windowStart),
+          points:
+            view === "total"
+              ? windowVisits
+              : visitsRateSeries(visitTotals).filter(
+                  (point) => point.ts >= windowStart
+                ),
         },
       ]
     : definitions.map((definition) => ({
@@ -274,16 +293,16 @@ function GrowthChart({
   const timestamps = series.flatMap((entry) =>
     entry.points.map((point) => point.ts)
   )
-  const hourlyFirst = windowHourly[0]
-  const hourlyLast = windowHourly.at(-1)
+  const firstVisits = windowVisits[0]
+  const lastVisits = windowVisits.at(-1)
   const first = windowPoints[0]
   const last = windowPoints.at(-1)
-  const hasHourlyEdges = hourlyFirst !== undefined && hourlyLast !== undefined
+  const hasVisitEdges = firstVisits !== undefined && lastVisits !== undefined
   const hasDailyEdges = first !== undefined && last !== undefined
 
   if (
     timestamps.length < 2 ||
-    (useHourlyVisits ? !hasHourlyEdges : !hasDailyEdges)
+    (useHourlyVisits ? !hasVisitEdges : !hasDailyEdges)
   ) {
     return (
       <ChartEmpty className="h-64">No history in this range yet.</ChartEmpty>
@@ -293,19 +312,19 @@ function GrowthChart({
   const rows: SummaryRow[] = []
   if (
     useHourlyVisits &&
-    hourlyFirst !== undefined &&
-    hourlyLast !== undefined
+    firstVisits !== undefined &&
+    lastVisits !== undefined
   ) {
     const coveredDays = Math.max(
       MIN_COVERED_DAYS_HOURLY,
-      (hourlyLast.hourTs - hourlyFirst.hourTs) / DAY_MS
+      (lastVisits.ts - firstVisits.ts) / DAY_MS
     )
     rows.push(
       summaryRowFor({
         label: "Visits",
         color: "var(--color-info)",
-        from: hourlyFirst.visits,
-        to: hourlyLast.visits,
+        from: firstVisits.value,
+        to: lastVisits.value,
         coveredDays,
         view,
         range,

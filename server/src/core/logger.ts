@@ -3,6 +3,7 @@ import { readdir, rm } from "node:fs/promises"
 import path from "node:path"
 
 import type { FileSink } from "bun"
+import { DrizzleQueryError } from "drizzle-orm"
 
 import { config, type LogLevel } from "@server/config"
 import { DAY_MS, epochMsFromDayKey } from "@shared/time"
@@ -34,6 +35,8 @@ const ISO_DAY_KEY_LENGTH = 10
 const ISO_CLOCK_START = 11
 const ISO_CLOCK_END = 23
 
+const MAX_LOGGED_QUERY_CHARS = 500
+
 const FLUSH_INTERVAL_MS = 250
 const SINK_HIGH_WATER_MARK = 65_536
 
@@ -55,12 +58,17 @@ interface Logger {
   error(message: string, detail?: unknown): void
 }
 
+function loggableMessage(value: Error): string {
+  if (!(value instanceof DrizzleQueryError)) return value.message
+  return `Failed query: ${value.query.slice(0, MAX_LOGGED_QUERY_CHARS)}`
+}
+
 function serializeError(value: Error): LogContext {
-  const serialized: LogContext = {
-    name: value.name,
-    message: value.message,
+  const message = loggableMessage(value)
+  const serialized: LogContext = { name: value.name, message }
+  if (typeof value.stack === "string") {
+    serialized["stack"] = value.stack.replace(value.message, () => message)
   }
-  if (typeof value.stack === "string") serialized["stack"] = value.stack
   if ("code" in value) {
     const code: unknown = value.code
     if (typeof code === "string" || typeof code === "number") {

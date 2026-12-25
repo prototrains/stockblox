@@ -1,7 +1,7 @@
 import { Elysia, t } from "elysia"
 
 import { authMacro } from "@server/api/auth"
-import { clientAddress, enforceRateLimit } from "@server/api/lifecycle"
+import { enforceRateLimit } from "@server/api/lifecycle"
 import { PUBLIC_ID_PATTERN } from "@server/api/offers/public-id"
 import {
   createOffer,
@@ -112,12 +112,13 @@ export const offerRoomRoutes = new Elysia({
   )
   .post(
     "/:publicId/unlock",
-    ({ body, params, request, server, set, userId }) => {
+    ({ body, params, set, userId }) => {
       enforceRateLimit(
         "offerUnlock",
-        `${params.publicId}:${clientAddress(server, request)}`,
+        `${params.publicId}:${userId}`,
         set.headers
       )
+      enforceRateLimit("offerUnlockPerOffer", params.publicId, set.headers)
       return unlockOffer(userId, params.publicId, body.password)
     },
     { auth: true, params: offerPublicIdParam, body: offerUnlockBody }
