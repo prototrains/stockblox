@@ -115,6 +115,11 @@ export async function upsertDiscoveredGames(
             creatorVerified: sql`case when excluded.creator_id > 0
               then excluded.creator_verified else ${games.creatorVerified} end`,
           },
+          setWhere: sql`(${games.name}, ${games.rootPlaceId}, ${games.playing},
+              ${games.upVotes}, ${games.downVotes}, ${games.description})
+            is distinct from (excluded.name, excluded.root_place_id,
+              excluded.playing, excluded.up_votes, excluded.down_votes,
+              coalesce(excluded.description, ${games.description}))`,
         })
 
       const hotIds = recordChunk
